@@ -1,0 +1,13 @@
+.claude/
+.vscode/
+CLAUDE.md
+PROJECT.md
+prompt.txt
+.mcp.json
+docs/
+.superpowers/
+certs/
+target/
+node_modules/
+dist/
+.env
