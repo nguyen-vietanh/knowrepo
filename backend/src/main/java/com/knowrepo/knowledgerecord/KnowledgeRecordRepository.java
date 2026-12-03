@@ -1,0 +1,27 @@
+package com.knowrepo.knowledgerecord;
+
+import java.util.Collection;
+import java.util.List;
+
+import org.springframework.data.domain.Limit;
+import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
+import org.springframework.data.mongodb.repository.Update;
+
+public interface KnowledgeRecordRepository extends MongoRepository<KnowledgeRecord, String> {
+
+	List<KnowledgeRecord> findBySetIdOrderByIdDesc(String setId, Limit limit);
+
+	List<KnowledgeRecord> findBySetIdAndIdLessThanOrderByIdDesc(String setId, String id, Limit limit);
+
+	long countBySetIdAndEmbeddingStatus(String setId, EmbeddingStatus status);
+
+	@Query("{ 'setId': ?0 }")
+	@Update("{ '$set': { 'embedding.status': 'PENDING' } }")
+	long markAllPendingBySetId(String setId);
+
+	void deleteBySetId(String setId);
+
+	void deleteBySetIdIn(Collection<String> setIds);
+
+}
