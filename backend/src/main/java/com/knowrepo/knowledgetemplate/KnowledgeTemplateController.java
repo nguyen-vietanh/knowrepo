@@ -43,8 +43,9 @@ import lombok.experimental.FieldDefaults;
 public class KnowledgeTemplateController {
 
 	private static final String NOT_FOUND = "`TEMPLATE_NOT_FOUND`: no template has this id.";
-	private static final String VALIDATION_FAILED =
-		"`VALIDATION_FAILED`: one or more fields are invalid, listed in `errors`.";
+	private static final String INVALID_BODY = """
+		`VALIDATION_FAILED`: one or more fields are invalid, listed in `errors`. \
+		`BAD_REQUEST`: the body is missing or is not valid JSON.""";
 
 	KnowledgeTemplateService knowledgeTemplateService;
 
@@ -58,7 +59,7 @@ public class KnowledgeTemplateController {
 	@ApiResponse(responseCode = "200", description = "The requested page of templates.")
 	@ApiResponse(
 		responseCode = "400",
-		description = "`BAD_REQUEST`: the sort is not by `updatedAt` only, or a paging parameter is malformed.",
+		description = "`BAD_REQUEST`: the sort is not by `updatedAt` only.",
 		content = @Content(schema = @Schema(implementation = ApiError.class)))
 	@GetMapping
 	PagedModel<KnowledgeTemplateResponse> search(
@@ -84,10 +85,13 @@ public class KnowledgeTemplateController {
 	@ApiResponse(
 		responseCode = "201",
 		description = "The created template.",
-		headers = @Header(name = "Location", description = "URL of the created template."))
+		headers = @Header(
+			name = "Location",
+			description = "URL of the created template.",
+			schema = @Schema(type = "string", format = "uri-reference")))
 	@ApiResponse(
 		responseCode = "400",
-		description = VALIDATION_FAILED,
+		description = INVALID_BODY,
 		content = @Content(schema = @Schema(implementation = ApiError.class)))
 	@PostMapping
 	ResponseEntity<KnowledgeTemplateResponse> create(@Valid @RequestBody KnowledgeTemplateRequest request) {
@@ -100,7 +104,7 @@ public class KnowledgeTemplateController {
 	@ApiResponse(responseCode = "200", description = "The updated template.")
 	@ApiResponse(
 		responseCode = "400",
-		description = VALIDATION_FAILED,
+		description = INVALID_BODY,
 		content = @Content(schema = @Schema(implementation = ApiError.class)))
 	@ApiResponse(
 		responseCode = "404",
