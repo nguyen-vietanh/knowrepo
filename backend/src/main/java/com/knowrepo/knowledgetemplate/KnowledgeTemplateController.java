@@ -2,6 +2,7 @@ package com.knowrepo.knowledgetemplate;
 
 import java.net.URI;
 
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.web.PageableDefault;
@@ -20,31 +21,74 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.knowrepo.error.ApiError;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
+@Tag(name = "Knowledge templates", description = "Create, read, update, delete and search knowledge templates.")
 @RestController
 @RequestMapping("/api/knowledge-templates")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class KnowledgeTemplateController {
 
+	private static final String NOT_FOUND = "`TEMPLATE_NOT_FOUND`: no template has this id.";
+	private static final String VALIDATION_FAILED =
+		"`VALIDATION_FAILED`: one or more fields are invalid, listed in `errors`.";
+
 	KnowledgeTemplateService knowledgeTemplateService;
 
+	@Operation(
+		operationId = "searchKnowledgeTemplates",
+		summary = "Search knowledge templates",
+		description = """
+			Lists templates page by page. `q` matches part of the name, ignoring case and Vietnamese accents. \
+			Sorting is only allowed by `updatedAt` (`asc` or `desc`). \
+			Defaults: `size=20`, `sort=updatedAt,desc`. `size` is capped at 100.""")
+	@ApiResponse(responseCode = "200", description = "The requested page of templates.")
+	@ApiResponse(
+		responseCode = "400",
+		description = "`BAD_REQUEST`: the sort is not by `updatedAt` only, or a paging parameter is malformed.",
+		content = @Content(schema = @Schema(implementation = ApiError.class)))
 	@GetMapping
 	PagedModel<KnowledgeTemplateResponse> search(
-			@RequestParam(required = false) String q,
-			@PageableDefault(size = 20) @SortDefault(sort = "updatedAt", direction = Direction.DESC) Pageable pageable) {
+		@Parameter(description = "Text to find in the template name.", example = "san pham")
+		@RequestParam(required = false) String q,
+		@ParameterObject
+		@PageableDefault(size = 20) @SortDefault(sort = "updatedAt", direction = Direction.DESC) Pageable pageable) {
 		return new PagedModel<>(this.knowledgeTemplateService.search(q, pageable).map(KnowledgeTemplateResponse::from));
 	}
 
+	@Operation(operationId = "getKnowledgeTemplate", summary = "Get a knowledge template")
+	@ApiResponse(responseCode = "200", description = "The template.")
+	@ApiResponse(
+		responseCode = "404",
+		description = NOT_FOUND,
+		content = @Content(schema = @Schema(implementation = ApiError.class)))
 	@GetMapping("/{id}")
 	KnowledgeTemplateResponse get(@PathVariable String id) {
 		return KnowledgeTemplateResponse.from(this.knowledgeTemplateService.get(id));
 	}
 
+	@Operation(operationId = "createKnowledgeTemplate", summary = "Create a knowledge template")
+	@ApiResponse(
+		responseCode = "201",
+		description = "The created template.",
+		headers = @Header(name = "Location", description = "URL of the created template."))
+	@ApiResponse(
+		responseCode = "400",
+		description = VALIDATION_FAILED,
+		content = @Content(schema = @Schema(implementation = ApiError.class)))
 	@PostMapping
 	ResponseEntity<KnowledgeTemplateResponse> create(@Valid @RequestBody KnowledgeTemplateRequest request) {
 		KnowledgeTemplate created = this.knowledgeTemplateService.create(request);
@@ -52,11 +96,30 @@ public class KnowledgeTemplateController {
 		return ResponseEntity.created(location).body(KnowledgeTemplateResponse.from(created));
 	}
 
+	@Operation(operationId = "updateKnowledgeTemplate", summary = "Update a knowledge template")
+	@ApiResponse(responseCode = "200", description = "The updated template.")
+	@ApiResponse(
+		responseCode = "400",
+		description = VALIDATION_FAILED,
+		content = @Content(schema = @Schema(implementation = ApiError.class)))
+	@ApiResponse(
+		responseCode = "404",
+		description = NOT_FOUND,
+		content = @Content(schema = @Schema(implementation = ApiError.class)))
 	@PutMapping("/{id}")
 	KnowledgeTemplateResponse update(@PathVariable String id, @Valid @RequestBody KnowledgeTemplateRequest request) {
 		return KnowledgeTemplateResponse.from(this.knowledgeTemplateService.update(id, request));
 	}
 
+	@Operation(
+		operationId = "deleteKnowledgeTemplate",
+		summary = "Delete a knowledge template",
+		description = "Also deletes every set, record and vector store chunk of the template.")
+	@ApiResponse(responseCode = "204", description = "The template and its content are deleted.")
+	@ApiResponse(
+		responseCode = "404",
+		description = NOT_FOUND,
+		content = @Content(schema = @Schema(implementation = ApiError.class)))
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void delete(@PathVariable String id) {

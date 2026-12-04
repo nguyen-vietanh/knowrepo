@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.json.AbstractJsonContentAssert;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -19,6 +20,8 @@ import com.knowrepo.TestcontainersConfiguration;
 class ApiDocsTest {
 
 	private static final String DOCS_PATH = "/api/docs/";
+	private static final String TEMPLATES_PATH = "$.paths['/api/knowledge-templates']";
+	private static final String TEMPLATE_PATH = "$.paths['/api/knowledge-templates/{id}']";
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -51,9 +54,70 @@ class ApiDocsTest {
 	}
 
 	@Test
+	void serverUrlIsRelativeSoViteProxyCanCallIt() {
+		spec().extractingPath("$.servers[*].url").asArray().containsExactly("/");
+	}
+
+	@Test
+	void everyEndpointHasNamedOperation() {
+		spec().extractingPath("$.paths.*.*.operationId").asArray().containsExactlyInAnyOrder(
+				"searchKnowledgeTemplates", "getKnowledgeTemplate", "createKnowledgeTemplate",
+				"updateKnowledgeTemplate", "deleteKnowledgeTemplate");
+	}
+
+	@Test
+	void getDocumentsOnlyItsRealResponses() {
+		spec().extractingPath(TEMPLATE_PATH + ".get.responses").asMap().containsOnlyKeys("200", "404");
+	}
+
+	@Test
+	void updateDocumentsValidationAndNotFound() {
+		spec().extractingPath(TEMPLATE_PATH + ".put.responses").asMap()
+			.containsOnlyKeys("200", "400", "404");
+	}
+
+	@Test
+	void createDocumentsCreatedWithLocation() {
+		spec().extractingPath(TEMPLATES_PATH + ".post.responses").asMap().containsOnlyKeys("201", "400");
+		spec().hasPath(TEMPLATES_PATH + ".post.responses['201'].headers.Location");
+	}
+
+	@Test
+	void deleteDocumentsNoContent() {
+		spec().extractingPath(TEMPLATE_PATH + ".delete.responses").asMap().containsOnlyKeys("204", "404");
+	}
+
+	@Test
+	void searchExposesPagingParameters() {
+		spec().extractingPath(TEMPLATES_PATH + ".get.parameters[*].name").asArray()
+			.containsExactlyInAnyOrder("q", "page", "size", "sort");
+	}
+
+	@Test
+	void errorSchemaIsApiError() {
+		spec().extractingPath(TEMPLATES_PATH + ".get.responses['400'].content['application/json'].schema.$ref")
+			.asString().endsWith("/ApiError");
+		spec().extractingPath("$.components.schemas.ApiError.properties").asMap()
+			.containsOnlyKeys("code", "message", "errors");
+	}
+
+	@Test
+	void requestSchemaCarriesConstraints() {
+		String request = "$.components.schemas.KnowledgeTemplateRequest";
+
+		spec().extractingPath(request + ".required").asArray().contains("name");
+		spec().extractingPath(request + ".properties.name.maxLength").isEqualTo(100);
+		spec().extractingPath(request + ".properties.description.maxLength").isEqualTo(1000);
+	}
+
+	@Test
 	void swaggerUiLoadsSpecFromApiDocs() {
 		MvcTestResult result = mvc.get().uri("/api/docs/openapi/swagger-config").exchange();
 
 		assertThat(result).hasStatus(200).bodyJson().extractingPath("$.url").isEqualTo("/api/docs/openapi");
+	}
+
+	private AbstractJsonContentAssert<?> spec() {
+		return assertThat(mvc.get().uri("/api/docs/openapi")).hasStatus(200).bodyJson();
 	}
 }
