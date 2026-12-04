@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest",
+    "gen:api": "npx --yes -p typescript@6.0.3 -p @hey-api/openapi-ts@0.99.0 openapi-ts --no-log-file"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
