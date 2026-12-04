@@ -1,7 +1,10 @@
 package com.knowrepo.knowledgetemplate;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -11,6 +14,9 @@ import org.springframework.stereotype.Service;
 
 import com.knowrepo.error.ApiException;
 import com.knowrepo.error.ErrorCode;
+import com.knowrepo.knowledgerecord.KnowledgeRecordRepository;
+import com.knowrepo.knowledgeset.KnowledgeSet;
+import com.knowrepo.knowledgeset.KnowledgeSetRepository;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +30,9 @@ public class KnowledgeTemplateService {
 	private static final String SORTABLE_PROPERTY = "updatedAt";
 
 	KnowledgeTemplateRepository knowledgeTemplateRepository;
+	KnowledgeSetRepository knowledgeSetRepository;
+	KnowledgeRecordRepository knowledgeRecordRepository;
+	VectorStore vectorStore;
 
 	/**
 	 * Lists one page of templates, optionally filtered by name.
@@ -58,6 +67,30 @@ public class KnowledgeTemplateService {
 
 	public KnowledgeTemplate update(String id, KnowledgeTemplateRequest request) {
 		return this.knowledgeTemplateRepository.save(applyRequest(get(id), request));
+	}
+
+	/**
+	 * Deletes a template together with its sets, records and Qdrant points.
+	 * <p>
+	 * The template is deleted last, so if the server stops halfway the template
+	 * is still there and the client can simply retry. Every step can be repeated
+	 * safely.
+	 *
+	 * @param id the template id
+	 * @throws ApiException {@code NOT_FOUND} if the template does not exist
+	 */
+	public void delete(String id) {
+		get(id);
+		this.vectorStore.delete(new FilterExpressionBuilder().eq("templateId", id).build());
+		this.knowledgeRecordRepository.deleteBySetIdIn(setIdsOf(id));
+		this.knowledgeSetRepository.deleteByTemplateId(id);
+		this.knowledgeTemplateRepository.deleteById(id);
+	}
+
+	private List<String> setIdsOf(String templateId) {
+		return this.knowledgeSetRepository.findByTemplateIdOrderByCreatedAtDesc(templateId).stream()
+			.map(KnowledgeSet::getId)
+			.toList();
 	}
 
 	private KnowledgeTemplate applyRequest(KnowledgeTemplate template, KnowledgeTemplateRequest request) {
