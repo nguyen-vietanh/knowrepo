@@ -21,6 +21,8 @@ services:
       SPRING_MONGODB_URI: mongodb://mongodb:27017/knowrepo
       SPRING_DATA_REDIS_HOST: redis
       SPRING_AI_VECTORSTORE_QDRANT_HOST: qdrant
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
     depends_on:
       - mongodb
       - redis
