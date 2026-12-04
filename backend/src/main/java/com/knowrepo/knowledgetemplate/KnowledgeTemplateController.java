@@ -12,29 +12,32 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/knowledge-templates")
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class KnowledgeTemplateController {
 
-	private final KnowledgeTemplateService service;
+	KnowledgeTemplateService knowledgeTemplateService;
 
 	@GetMapping("/{id}")
 	KnowledgeTemplateResponse get(@PathVariable String id) {
-		return KnowledgeTemplateResponse.from(service.get(id));
+		return KnowledgeTemplateResponse.from(this.knowledgeTemplateService.get(id));
 	}
 
 	@PostMapping
 	ResponseEntity<KnowledgeTemplateResponse> create(@Valid @RequestBody KnowledgeTemplateRequest request) {
-		KnowledgeTemplate created = service.create(request);
+		KnowledgeTemplate created = this.knowledgeTemplateService.create(request);
 		URI location = URI.create("/api/knowledge-templates/" + created.getId());
 		return ResponseEntity.created(location).body(KnowledgeTemplateResponse.from(created));
 	}
 
 	@PutMapping("/{id}")
 	KnowledgeTemplateResponse update(@PathVariable String id, @Valid @RequestBody KnowledgeTemplateRequest request) {
-		return KnowledgeTemplateResponse.from(service.update(id, request));
+		return KnowledgeTemplateResponse.from(this.knowledgeTemplateService.update(id, request));
 	}
 }
