@@ -22,6 +22,7 @@ class ApiDocsTest {
 	private static final String DOCS_PATH = "/api/docs/";
 	private static final String TEMPLATES_PATH = "$.paths['/api/knowledge-templates']";
 	private static final String TEMPLATE_PATH = "$.paths['/api/knowledge-templates/{id}']";
+	private static final String EXAMPLE_CODES = ".responses['%s'].content['application/json'].examples.*.value.code";
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -85,6 +86,28 @@ class ApiDocsTest {
 	}
 
 	@Test
+	void notFoundExamplesShowTemplateNotFound() {
+		for (String method : new String[] { "get", "put", "delete" }) {
+			spec().extractingPath(TEMPLATE_PATH + "." + method + EXAMPLE_CODES.formatted("404")).asArray()
+				.containsExactly("TEMPLATE_NOT_FOUND");
+		}
+	}
+
+	@Test
+	void searchBadRequestExampleShowsBadRequest() {
+		spec().extractingPath(TEMPLATES_PATH + ".get" + EXAMPLE_CODES.formatted("400")).asArray()
+			.containsExactly("BAD_REQUEST");
+	}
+
+	@Test
+	void bodyBadRequestExamplesShowBothCodes() {
+		spec().extractingPath(TEMPLATES_PATH + ".post" + EXAMPLE_CODES.formatted("400")).asArray()
+			.containsExactlyInAnyOrder("VALIDATION_FAILED", "BAD_REQUEST");
+		spec().extractingPath(TEMPLATE_PATH + ".put" + EXAMPLE_CODES.formatted("400")).asArray()
+			.containsExactlyInAnyOrder("VALIDATION_FAILED", "BAD_REQUEST");
+	}
+
+	@Test
 	void searchBadRequestIsOnlyAboutSort() {
 		spec().extractingPath(TEMPLATES_PATH + ".get.responses['400'].description").asString()
 			.doesNotContainIgnoringCase("paging");
@@ -140,7 +163,6 @@ class ApiDocsTest {
 		spec().extractingPath(request + ".properties.name.maxLength").isEqualTo(100);
 		spec().extractingPath(request + ".properties.description.maxLength").isEqualTo(1000);
 	}
-
 	@Test
 	void swaggerUiLoadsSpecFromApiDocs() {
 		MvcTestResult result = mvc.get().uri("/api/docs/openapi/swagger-config").exchange();
