@@ -1,5 +1,13 @@
 package com.knowrepo.knowledgetemplate;
 
+import static com.knowrepo.knowledgetemplate.KnowledgeTemplateApiDocs.INVALID_BODY;
+import static com.knowrepo.knowledgetemplate.KnowledgeTemplateApiDocs.INVALID_SORT;
+import static com.knowrepo.knowledgetemplate.KnowledgeTemplateApiDocs.INVALID_SORT_EXAMPLE;
+import static com.knowrepo.knowledgetemplate.KnowledgeTemplateApiDocs.NOT_FOUND;
+import static com.knowrepo.knowledgetemplate.KnowledgeTemplateApiDocs.NOT_FOUND_EXAMPLE;
+import static com.knowrepo.knowledgetemplate.KnowledgeTemplateApiDocs.UNREADABLE_BODY_EXAMPLE;
+import static com.knowrepo.knowledgetemplate.KnowledgeTemplateApiDocs.VALIDATION_FAILED_EXAMPLE;
+
 import java.net.URI;
 
 import org.springdoc.core.annotations.ParameterObject;
@@ -27,6 +35,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -42,11 +51,6 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class KnowledgeTemplateController {
 
-	private static final String NOT_FOUND = "`TEMPLATE_NOT_FOUND`: no template has this id.";
-	private static final String INVALID_BODY = """
-		`VALIDATION_FAILED`: one or more fields are invalid, listed in `errors`. \
-		`BAD_REQUEST`: the body is missing or is not valid JSON.""";
-
 	KnowledgeTemplateService knowledgeTemplateService;
 
 	@Operation(
@@ -59,8 +63,10 @@ public class KnowledgeTemplateController {
 	@ApiResponse(responseCode = "200", description = "The requested page of templates.")
 	@ApiResponse(
 		responseCode = "400",
-		description = "`BAD_REQUEST`: the sort is not by `updatedAt` only.",
-		content = @Content(schema = @Schema(implementation = ApiError.class)))
+		description = INVALID_SORT,
+		content = @Content(
+			schema = @Schema(implementation = ApiError.class),
+			examples = @ExampleObject(name = "BAD_REQUEST", value = INVALID_SORT_EXAMPLE)))
 	@GetMapping
 	PagedModel<KnowledgeTemplateResponse> search(
 		@Parameter(description = "Text to find in the template name.", example = "san pham")
@@ -75,7 +81,9 @@ public class KnowledgeTemplateController {
 	@ApiResponse(
 		responseCode = "404",
 		description = NOT_FOUND,
-		content = @Content(schema = @Schema(implementation = ApiError.class)))
+		content = @Content(
+			schema = @Schema(implementation = ApiError.class),
+			examples = @ExampleObject(name = "TEMPLATE_NOT_FOUND", value = NOT_FOUND_EXAMPLE)))
 	@GetMapping("/{id}")
 	KnowledgeTemplateResponse get(@PathVariable String id) {
 		return KnowledgeTemplateResponse.from(this.knowledgeTemplateService.get(id));
@@ -92,7 +100,11 @@ public class KnowledgeTemplateController {
 	@ApiResponse(
 		responseCode = "400",
 		description = INVALID_BODY,
-		content = @Content(schema = @Schema(implementation = ApiError.class)))
+		content = @Content(
+			schema = @Schema(implementation = ApiError.class),
+			examples = {
+				@ExampleObject(name = "VALIDATION_FAILED", value = VALIDATION_FAILED_EXAMPLE),
+				@ExampleObject(name = "BAD_REQUEST", value = UNREADABLE_BODY_EXAMPLE) }))
 	@PostMapping
 	ResponseEntity<KnowledgeTemplateResponse> create(@Valid @RequestBody KnowledgeTemplateRequest request) {
 		KnowledgeTemplate created = this.knowledgeTemplateService.create(request);
@@ -105,11 +117,17 @@ public class KnowledgeTemplateController {
 	@ApiResponse(
 		responseCode = "400",
 		description = INVALID_BODY,
-		content = @Content(schema = @Schema(implementation = ApiError.class)))
+		content = @Content(
+			schema = @Schema(implementation = ApiError.class),
+			examples = {
+				@ExampleObject(name = "VALIDATION_FAILED", value = VALIDATION_FAILED_EXAMPLE),
+				@ExampleObject(name = "BAD_REQUEST", value = UNREADABLE_BODY_EXAMPLE) }))
 	@ApiResponse(
 		responseCode = "404",
 		description = NOT_FOUND,
-		content = @Content(schema = @Schema(implementation = ApiError.class)))
+		content = @Content(
+			schema = @Schema(implementation = ApiError.class),
+			examples = @ExampleObject(name = "TEMPLATE_NOT_FOUND", value = NOT_FOUND_EXAMPLE)))
 	@PutMapping("/{id}")
 	KnowledgeTemplateResponse update(@PathVariable String id, @Valid @RequestBody KnowledgeTemplateRequest request) {
 		return KnowledgeTemplateResponse.from(this.knowledgeTemplateService.update(id, request));
@@ -123,7 +141,9 @@ public class KnowledgeTemplateController {
 	@ApiResponse(
 		responseCode = "404",
 		description = NOT_FOUND,
-		content = @Content(schema = @Schema(implementation = ApiError.class)))
+		content = @Content(
+			schema = @Schema(implementation = ApiError.class),
+			examples = @ExampleObject(name = "TEMPLATE_NOT_FOUND", value = NOT_FOUND_EXAMPLE)))
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void delete(@PathVariable String id) {
