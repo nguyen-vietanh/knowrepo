@@ -61,8 +61,39 @@ class ApiDocsTest {
 	@Test
 	void everyEndpointHasNamedOperation() {
 		spec().extractingPath("$.paths.*.*.operationId").asArray().containsExactlyInAnyOrder(
-				"searchKnowledgeTemplates", "getKnowledgeTemplate", "createKnowledgeTemplate",
-				"updateKnowledgeTemplate", "deleteKnowledgeTemplate");
+			"searchKnowledgeTemplates", "getKnowledgeTemplate", "createKnowledgeTemplate",
+			"updateKnowledgeTemplate", "deleteKnowledgeTemplate");
+	}
+
+	@Test
+	void responseSchemasRequireAlwaysPresentFields() {
+		String schemas = "$.components.schemas";
+
+		spec().extractingPath(schemas + ".KnowledgeTemplateResponse.required").asArray()
+			.containsExactlyInAnyOrder("id", "name", "createdAt", "updatedAt");
+		spec().extractingPath(schemas + ".ApiError.required").asArray().containsExactlyInAnyOrder("code", "errors");
+		spec().extractingPath(schemas + ".ErrorDetail.required").asArray()
+			.containsExactlyInAnyOrder("code", "fields", "params");
+	}
+
+	@Test
+	void bodyErrorsNameBothErrorCodes() {
+		spec().extractingPath(TEMPLATES_PATH + ".post.responses['400'].description").asString()
+			.contains("VALIDATION_FAILED", "BAD_REQUEST");
+		spec().extractingPath(TEMPLATE_PATH + ".put.responses['400'].description").asString()
+			.contains("VALIDATION_FAILED", "BAD_REQUEST");
+	}
+
+	@Test
+	void searchBadRequestIsOnlyAboutSort() {
+		spec().extractingPath(TEMPLATES_PATH + ".get.responses['400'].description").asString()
+			.doesNotContainIgnoringCase("paging");
+	}
+
+	@Test
+	void locationHeaderIsTypedAsString() {
+		spec().extractingPath(TEMPLATES_PATH + ".post.responses['201'].headers.Location.schema.type")
+			.isEqualTo("string");
 	}
 
 	@Test
