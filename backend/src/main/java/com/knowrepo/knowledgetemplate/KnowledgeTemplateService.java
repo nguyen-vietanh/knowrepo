@@ -6,25 +6,28 @@ import org.springframework.stereotype.Service;
 import com.knowrepo.error.ApiException;
 import com.knowrepo.error.ErrorCode;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @Service
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class KnowledgeTemplateService {
 
-	private final KnowledgeTemplateRepository repository;
+	KnowledgeTemplateRepository knowledgeTemplateRepository;
 
 	public KnowledgeTemplate get(String id) {
-		return repository.findById(id)
+		return this.knowledgeTemplateRepository.findById(id)
 			.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.TEMPLATE_NOT_FOUND, "Knowledge template " + id + " not found"));
 	}
 
 	public KnowledgeTemplate create(KnowledgeTemplateRequest request) {
-		return repository.save(applyRequest(new KnowledgeTemplate(), request));
+		return this.knowledgeTemplateRepository.save(applyRequest(new KnowledgeTemplate(), request));
 	}
 
 	public KnowledgeTemplate update(String id, KnowledgeTemplateRequest request) {
-		return repository.save(applyRequest(get(id), request));
+		return this.knowledgeTemplateRepository.save(applyRequest(get(id), request));
 	}
 
 	private KnowledgeTemplate applyRequest(KnowledgeTemplate template, KnowledgeTemplateRequest request) {
