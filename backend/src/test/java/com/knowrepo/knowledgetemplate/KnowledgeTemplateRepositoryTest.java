@@ -6,12 +6,15 @@ import static org.springframework.data.mongodb.core.query.Query.query;
 import static org.springframework.data.mongodb.core.query.Update.update;
 
 import java.time.Instant;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.mongodb.test.autoconfigure.DataMongoTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
 import com.knowrepo.MongoIndexes;
@@ -55,6 +58,41 @@ class KnowledgeTemplateRepositoryTest {
 	void createdAtIndexExists() {
 		assertThat(MongoIndexes.keysOf(mongoTemplate, KnowledgeTemplate.class))
 				.contains("createdAt:DESC");
+	}
+
+	@Test
+	void setNameFillsSearchText() {
+		assertThat(templateNamed("Sản phẩm").getSearchText()).isEqualTo("san pham");
+	}
+
+	@Test
+	void findBySearchTextRegexMatchesPartOfName() {
+		repository.save(templateNamed("Sản phẩm Công ty"));
+		repository.save(templateNamed("Nhân sự"));
+
+		Page<KnowledgeTemplate> page = repository.findBySearchTextRegex(Pattern.quote("pham c"), PageRequest.of(0, 20));
+
+		assertThat(page.getContent())
+				.extracting(KnowledgeTemplate::getName)
+				.containsExactly("Sản phẩm Công ty");
+	}
+
+	@Test
+	void regexCharactersMatchLiterally() {
+		repository.save(templateNamed("a*b"));
+		repository.save(templateNamed("aXXb"));
+
+		Page<KnowledgeTemplate> page = repository.findBySearchTextRegex(Pattern.quote("a*b"), PageRequest.of(0, 20));
+
+		assertThat(page.getContent())
+				.extracting(KnowledgeTemplate::getName)
+				.containsExactly("a*b");
+	}
+
+	@Test
+	void updatedAtIndexExists() {
+		assertThat(MongoIndexes.keysOf(mongoTemplate, KnowledgeTemplate.class))
+				.contains("updatedAt:DESC,_id:DESC");
 	}
 
 	private KnowledgeTemplate templateNamed(String name) {
