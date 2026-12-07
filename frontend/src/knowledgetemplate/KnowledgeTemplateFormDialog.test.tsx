@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@mui/material/styles'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createKnowledgeTemplate, updateKnowledgeTemplate, type KnowledgeTemplateResponse } from '../api/generated'
@@ -110,5 +110,15 @@ describe('KnowledgeTemplateFormDialog', () => {
     await userEvent.dblClick(screen.getByRole('button', { name: 'Tạo' }))
 
     expect(createKnowledgeTemplate).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays open when Escape is pressed while saving', async () => {
+    vi.mocked(createKnowledgeTemplate).mockReturnValue(new Promise(() => {}) as never)
+    renderDialog()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

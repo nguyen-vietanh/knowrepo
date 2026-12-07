@@ -27,7 +27,7 @@ function KnowledgeTemplateDeleteDialog({ template, onClose, onDeleted }: Knowled
   }
 
   return (
-    <Dialog open onClose={onClose}>
+    <Dialog open onClose={deleting ? undefined : onClose}>
       <DialogTitle>{`Xoá mẫu “${template.name}”?`}</DialogTitle>
       <DialogContent>
         <Stack spacing={2}>
