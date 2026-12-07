@@ -20,6 +20,7 @@ import { listKnowledgeFields, type KnowledgeFieldResponse } from '../api/generat
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import type { Notice } from '../layout/NoticeSnackbar'
 import { FIELD_TYPE_LABELS } from './fieldTypeLabels'
+import KnowledgeFieldFormDialog from './KnowledgeFieldFormDialog'
 
 type KnowledgeFieldSectionProps = {
   setId: string
@@ -29,9 +30,10 @@ type KnowledgeFieldSectionProps = {
 
 type KnowledgeFieldTableProps = {
   fields: KnowledgeFieldResponse[]
+  onEdit: (field: KnowledgeFieldResponse) => void
 }
 
-function KnowledgeFieldTable({ fields }: KnowledgeFieldTableProps) {
+function KnowledgeFieldTable({ fields, onEdit }: KnowledgeFieldTableProps) {
   return (
     <Table sx={{ tableLayout: 'fixed' }}>
       <TableHead>
@@ -51,7 +53,7 @@ function KnowledgeFieldTable({ fields }: KnowledgeFieldTableProps) {
             <TableCell>{FIELD_TYPE_LABELS[field.type]}</TableCell>
             <TableCell>{field.required ? 'Có' : ''}</TableCell>
             <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 0 }}>
-              <IconButton aria-label={`Sửa ${field.key}`}>
+              <IconButton aria-label={`Sửa ${field.key}`} onClick={() => onEdit(field)}>
                 <EditOutlined />
               </IconButton>
               <IconButton aria-label={`Xoá ${field.key}`}>
@@ -70,6 +72,8 @@ function KnowledgeFieldSection({ setId, onNotice, onSetNotFound }: KnowledgeFiel
   const [loadedRequest, setLoadedRequest] = useState<string>()
   const [failed, setFailed] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
+  const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<KnowledgeFieldResponse>()
 
   const request = JSON.stringify([setId, reloadCount])
   const loading = loadedRequest !== request
@@ -100,11 +104,38 @@ function KnowledgeFieldSection({ setId, onNotice, onSetNotFound }: KnowledgeFiel
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the parent's callbacks are new on every render
   }, [setId, request])
 
+  function reload(message: string) {
+    onNotice({ severity: 'success', message })
+    setReloadCount((count) => count + 1)
+  }
+
+  function closeDialogs() {
+    setCreating(false)
+    setEditing(undefined)
+  }
+
+  function handleSaved() {
+    const message = creating ? 'Đã thêm trường dữ liệu.' : 'Đã lưu thay đổi.'
+    closeDialogs()
+    reload(message)
+  }
+
+  function handleFieldNotFound() {
+    closeDialogs()
+    onNotice({ severity: 'error', message: 'Trường dữ liệu không còn tồn tại.' })
+    setReloadCount((count) => count + 1)
+  }
+
+  function handleSetNotFound() {
+    closeDialogs()
+    onSetNotFound()
+  }
+
   return (
     <Stack spacing={2} sx={{ pt: 2 }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="h6" component="h2">Trường dữ liệu</Typography>
-        <Button variant="contained" startIcon={<AddOutlined />}>Thêm trường</Button>
+        <Button variant="contained" startIcon={<AddOutlined />} onClick={() => setCreating(true)}>Thêm trường</Button>
       </Stack>
       {failed && (
         <Alert
@@ -116,7 +147,17 @@ function KnowledgeFieldSection({ setId, onNotice, onSetNotFound }: KnowledgeFiel
       )}
       <Box sx={{ height: 4 }}>{loading && <LinearProgress />}</Box>
       {fields?.length === 0 && <Typography color="text.secondary">Tập này chưa có trường dữ liệu nào.</Typography>}
-      {fields && fields.length > 0 && <KnowledgeFieldTable fields={fields} />}
+      {fields && fields.length > 0 && <KnowledgeFieldTable fields={fields} onEdit={setEditing} />}
+      {(creating || editing) && (
+        <KnowledgeFieldFormDialog
+          setId={setId}
+          field={editing}
+          onClose={closeDialogs}
+          onSaved={handleSaved}
+          onFieldNotFound={handleFieldNotFound}
+          onSetNotFound={handleSetNotFound}
+        />
+      )}
     </Stack>
   )
 }
