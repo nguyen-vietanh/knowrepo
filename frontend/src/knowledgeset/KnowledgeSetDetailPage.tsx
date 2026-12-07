@@ -7,6 +7,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { getKnowledgeSet, type KnowledgeSetResponse } from '../api/generated'
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import { formatDateTime } from '../format/formatDateTime'
+import KnowledgeFieldSection from '../knowledgefield/KnowledgeFieldSection'
 import NoticeSnackbar, { type Notice } from '../layout/NoticeSnackbar'
 import KnowledgeSetDeleteDialog from './KnowledgeSetDeleteDialog'
 import KnowledgeSetFormDialog from './KnowledgeSetFormDialog'
@@ -15,9 +16,11 @@ type KnowledgeSetDetailsProps = {
   set: KnowledgeSetResponse
   onEdit: () => void
   onDelete: () => void
+  onNotice: (notice: Notice) => void
+  onSetNotFound: () => void
 }
 
-function KnowledgeSetDetails({ set, onEdit, onDelete }: KnowledgeSetDetailsProps) {
+function KnowledgeSetDetails({ set, onEdit, onDelete, onNotice, onSetNotFound }: KnowledgeSetDetailsProps) {
   return (
     <Stack spacing={2}>
       <Link
@@ -37,6 +40,7 @@ function KnowledgeSetDetails({ set, onEdit, onDelete }: KnowledgeSetDetailsProps
       <Typography variant="body2" color="text.secondary">
         {`Tạo: ${formatDateTime(set.createdAt)} · Cập nhật: ${formatDateTime(set.updatedAt)}`}
       </Typography>
+      <KnowledgeFieldSection setId={set.id} onNotice={onNotice} onSetNotFound={onSetNotFound} />
       <Typography variant="h6" component="h2" sx={{ pt: 2 }}>Bản ghi</Typography>
       <Typography color="text.secondary">Sắp có.</Typography>
     </Stack>
@@ -116,7 +120,15 @@ function KnowledgeSetDetailPage() {
         </Alert>
       )
     }
-    return <KnowledgeSetDetails set={set} onEdit={() => setEditing(true)} onDelete={() => setDeleting(true)} />
+    return (
+      <KnowledgeSetDetails
+        set={set}
+        onEdit={() => setEditing(true)}
+        onDelete={() => setDeleting(true)}
+        onNotice={setNotice}
+        onSetNotFound={() => setNotFound(true)}
+      />
+    )
   }
 
   return (
