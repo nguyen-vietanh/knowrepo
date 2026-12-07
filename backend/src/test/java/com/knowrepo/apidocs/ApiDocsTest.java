@@ -24,6 +24,8 @@ class ApiDocsTest {
 	private static final String TEMPLATE_PATH = "$.paths['/api/knowledge-templates/{id}']";
 	private static final String SETS_PATH = "$.paths['/api/knowledge-templates/{templateId}/knowledge-sets']";
 	private static final String SET_PATH = "$.paths['/api/knowledge-sets/{id}']";
+	private static final String FIELDS_PATH = "$.paths['/api/knowledge-sets/{setId}/fields']";
+	private static final String FIELD_PATH = "$.paths['/api/knowledge-sets/{setId}/fields/{key}']";
 	private static final String EXAMPLE_CODES = ".responses['%s'].content['application/json'].examples.*.value.code";
 
 	@Autowired
@@ -67,7 +69,9 @@ class ApiDocsTest {
 			"searchKnowledgeTemplates", "getKnowledgeTemplate", "createKnowledgeTemplate",
 			"updateKnowledgeTemplate", "deleteKnowledgeTemplate",
 			"searchKnowledgeSets", "createKnowledgeSet", "getKnowledgeSet",
-			"updateKnowledgeSet", "deleteKnowledgeSet");
+			"updateKnowledgeSet", "deleteKnowledgeSet",
+			"listKnowledgeFields", "getKnowledgeField", "createKnowledgeField",
+			"updateKnowledgeField", "deleteKnowledgeField");
 	}
 
 	@Test
@@ -213,6 +217,54 @@ class ApiDocsTest {
 		spec().extractingPath(request + ".required").asArray().contains("name");
 		spec().extractingPath(request + ".properties.name.maxLength").isEqualTo(100);
 		spec().extractingPath(request + ".properties.description.maxLength").isEqualTo(1000);
+	}
+
+	@Test
+	void fieldResponsesAreDocumented() {
+		spec().extractingPath(FIELDS_PATH + ".get.responses").asMap().containsOnlyKeys("200", "404");
+		spec().extractingPath(FIELDS_PATH + ".post.responses").asMap().containsOnlyKeys("201", "400", "404", "409");
+		spec().hasPath(FIELDS_PATH + ".post.responses['201'].headers.Location");
+		spec().extractingPath(FIELD_PATH + ".get.responses").asMap().containsOnlyKeys("200", "404");
+		spec().extractingPath(FIELD_PATH + ".put.responses").asMap().containsOnlyKeys("200", "400", "404", "409");
+		spec().extractingPath(FIELD_PATH + ".delete.responses").asMap().containsOnlyKeys("204", "404", "409");
+	}
+
+	@Test
+	void fieldNotFoundExamplesShowBothCodes() {
+		for (String method : new String[] { "get", "put", "delete" }) {
+			spec().extractingPath(FIELD_PATH + "." + method + EXAMPLE_CODES.formatted("404")).asArray()
+				.containsExactlyInAnyOrder("SET_NOT_FOUND", "FIELD_NOT_FOUND");
+		}
+		for (String method : new String[] { "get", "post" }) {
+			spec().extractingPath(FIELDS_PATH + "." + method + EXAMPLE_CODES.formatted("404")).asArray()
+				.containsExactly("SET_NOT_FOUND");
+		}
+	}
+
+	@Test
+	void fieldConflictExamples() {
+		spec().extractingPath(FIELDS_PATH + ".post" + EXAMPLE_CODES.formatted("409")).asArray()
+			.containsExactlyInAnyOrder("FIELD_KEY_TAKEN", "SET_HAS_RECORDS");
+		for (String method : new String[] { "put", "delete" }) {
+			spec().extractingPath(FIELD_PATH + "." + method + EXAMPLE_CODES.formatted("409")).asArray()
+				.containsExactly("SET_HAS_RECORDS");
+		}
+	}
+
+	@Test
+	void fieldResponseSchemaRequiresAllFields() {
+		spec().extractingPath("$.components.schemas.KnowledgeFieldResponse.required").asArray()
+			.containsExactlyInAnyOrder("key", "label", "type", "required");
+	}
+
+	@Test
+	void fieldRequestSchemaCarriesConstraints() {
+		String request = "$.components.schemas.KnowledgeFieldCreateRequest";
+
+		spec().extractingPath(request + ".required").asArray().contains("key", "label", "type");
+		spec().extractingPath(request + ".properties.key.maxLength").isEqualTo(50);
+		spec().extractingPath(request + ".properties.key.pattern").isEqualTo("^[A-Za-z_][A-Za-z0-9_]*$");
+		spec().extractingPath(request + ".properties.label.maxLength").isEqualTo(100);
 	}
 
 	@Test
