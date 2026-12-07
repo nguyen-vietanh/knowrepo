@@ -1,5 +1,7 @@
 package com.knowrepo.knowledgeset;
 
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -7,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import com.knowrepo.error.ApiException;
 import com.knowrepo.error.ErrorCode;
+import com.knowrepo.knowledgerecord.KnowledgeRecordRepository;
 import com.knowrepo.knowledgetemplate.KnowledgeTemplateRepository;
 import com.knowrepo.listing.SearchTextNormalizer;
 import com.knowrepo.listing.UpdatedAtSort;
@@ -22,6 +25,8 @@ public class KnowledgeSetService {
 
 	KnowledgeSetRepository knowledgeSetRepository;
 	KnowledgeTemplateRepository knowledgeTemplateRepository;
+	KnowledgeRecordRepository knowledgeRecordRepository;
+	VectorStore vectorStore;
 
 	/**
 	 * Lists one page of the sets of a template, optionally filtered by name.
@@ -80,6 +85,22 @@ public class KnowledgeSetService {
 	 */
 	public KnowledgeSet update(String id, KnowledgeSetRequest request) {
 		return this.knowledgeSetRepository.save(applyRequest(get(id), request));
+	}
+
+	/**
+	 * Deletes a set together with its records and Qdrant points.
+	 * <p>
+	 * The set is deleted last, so if the server stops halfway the set is still
+	 * there and the client can simply retry. Every step can be repeated safely.
+	 *
+	 * @param id the set id
+	 * @throws ApiException {@code SET_NOT_FOUND} if the set does not exist
+	 */
+	public void delete(String id) {
+		get(id);
+		this.vectorStore.delete(new FilterExpressionBuilder().eq("setId", id).build());
+		this.knowledgeRecordRepository.deleteBySetId(id);
+		this.knowledgeSetRepository.deleteById(id);
 	}
 
 	private void requireTemplate(String templateId) {
