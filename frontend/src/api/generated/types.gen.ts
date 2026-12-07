@@ -25,7 +25,7 @@ export type ApiError = {
     /**
      * Machine-readable error code.
      */
-    code: 'BAD_REQUEST' | 'VALIDATION_FAILED' | 'TEMPLATE_NOT_FOUND' | 'INTERNAL_ERROR';
+    code: 'BAD_REQUEST' | 'VALIDATION_FAILED' | 'TEMPLATE_NOT_FOUND' | 'SET_NOT_FOUND' | 'INTERNAL_ERROR';
     /**
      * English message for developers. Not meant to be shown to users.
      */
@@ -82,6 +82,50 @@ export type KnowledgeTemplateResponse = {
     updatedAt: string;
 };
 
+/**
+ * Name and description of a knowledge set to create or update.
+ */
+export type KnowledgeSetRequest = {
+    /**
+     * Set name. Duplicate names are allowed.
+     */
+    name: string;
+    /**
+     * Optional description of the set.
+     */
+    description?: string;
+};
+
+/**
+ * A knowledge set.
+ */
+export type KnowledgeSetResponse = {
+    /**
+     * Set id.
+     */
+    id: string;
+    /**
+     * Id of the template the set belongs to.
+     */
+    templateId: string;
+    /**
+     * Set name.
+     */
+    name: string;
+    /**
+     * Set description, if any.
+     */
+    description?: string;
+    /**
+     * When the set was created.
+     */
+    createdAt: string;
+    /**
+     * When the set was last updated.
+     */
+    updatedAt: string;
+};
+
 export type PageMetadata = {
     size: number;
     number: number;
@@ -91,6 +135,11 @@ export type PageMetadata = {
 
 export type PagedModelKnowledgeTemplateResponse = {
     content: Array<KnowledgeTemplateResponse>;
+    page: PageMetadata;
+};
+
+export type PagedModelKnowledgeSetResponse = {
+    content: Array<KnowledgeSetResponse>;
     page: PageMetadata;
 };
 
@@ -179,6 +228,91 @@ export type UpdateKnowledgeTemplateResponses = {
 
 export type UpdateKnowledgeTemplateResponse = UpdateKnowledgeTemplateResponses[keyof UpdateKnowledgeTemplateResponses];
 
+export type DeleteKnowledgeSetData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/knowledge-sets/{id}';
+};
+
+export type DeleteKnowledgeSetErrors = {
+    /**
+     * `SET_NOT_FOUND`: no set has this id.
+     */
+    404: ApiError;
+};
+
+export type DeleteKnowledgeSetError = DeleteKnowledgeSetErrors[keyof DeleteKnowledgeSetErrors];
+
+export type DeleteKnowledgeSetResponses = {
+    /**
+     * The set and its content are deleted.
+     */
+    204: void;
+};
+
+export type DeleteKnowledgeSetResponse = DeleteKnowledgeSetResponses[keyof DeleteKnowledgeSetResponses];
+
+export type GetKnowledgeSetData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/knowledge-sets/{id}';
+};
+
+export type GetKnowledgeSetErrors = {
+    /**
+     * `SET_NOT_FOUND`: no set has this id.
+     */
+    404: ApiError;
+};
+
+export type GetKnowledgeSetError = GetKnowledgeSetErrors[keyof GetKnowledgeSetErrors];
+
+export type GetKnowledgeSetResponses = {
+    /**
+     * The set.
+     */
+    200: KnowledgeSetResponse;
+};
+
+export type GetKnowledgeSetResponse = GetKnowledgeSetResponses[keyof GetKnowledgeSetResponses];
+
+export type UpdateKnowledgeSetData = {
+    body: KnowledgeSetRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/knowledge-sets/{id}';
+};
+
+export type UpdateKnowledgeSetErrors = {
+    /**
+     * `VALIDATION_FAILED`: one or more fields are invalid, listed in `errors`. `BAD_REQUEST`: the body is missing or is not valid JSON.
+     */
+    400: ApiError;
+    /**
+     * `SET_NOT_FOUND`: no set has this id.
+     */
+    404: ApiError;
+};
+
+export type UpdateKnowledgeSetError = UpdateKnowledgeSetErrors[keyof UpdateKnowledgeSetErrors];
+
+export type UpdateKnowledgeSetResponses = {
+    /**
+     * The updated set.
+     */
+    200: KnowledgeSetResponse;
+};
+
+export type UpdateKnowledgeSetResponse = UpdateKnowledgeSetResponses[keyof UpdateKnowledgeSetResponses];
+
 export type SearchKnowledgeTemplatesData = {
     body?: never;
     path?: never;
@@ -245,3 +379,88 @@ export type CreateKnowledgeTemplateResponses = {
 };
 
 export type CreateKnowledgeTemplateResponse = CreateKnowledgeTemplateResponses[keyof CreateKnowledgeTemplateResponses];
+
+export type SearchKnowledgeSetsData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the template whose sets are listed.
+         */
+        templateId: string;
+    };
+    query?: {
+        /**
+         * Text to find in the set name.
+         */
+        q?: string;
+        /**
+         * Zero-based page index (0..N)
+         */
+        page?: number;
+        /**
+         * The size of the page to be returned
+         */
+        size?: number;
+        /**
+         * Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.
+         */
+        sort?: Array<string>;
+    };
+    url: '/api/knowledge-templates/{templateId}/knowledge-sets';
+};
+
+export type SearchKnowledgeSetsErrors = {
+    /**
+     * `BAD_REQUEST`: the sort is not by `updatedAt` only.
+     */
+    400: ApiError;
+    /**
+     * `TEMPLATE_NOT_FOUND`: no template has this id.
+     */
+    404: ApiError;
+};
+
+export type SearchKnowledgeSetsError = SearchKnowledgeSetsErrors[keyof SearchKnowledgeSetsErrors];
+
+export type SearchKnowledgeSetsResponses = {
+    /**
+     * The requested page of sets.
+     */
+    200: PagedModelKnowledgeSetResponse;
+};
+
+export type SearchKnowledgeSetsResponse = SearchKnowledgeSetsResponses[keyof SearchKnowledgeSetsResponses];
+
+export type CreateKnowledgeSetData = {
+    body: KnowledgeSetRequest;
+    path: {
+        /**
+         * Id of the template the set belongs to.
+         */
+        templateId: string;
+    };
+    query?: never;
+    url: '/api/knowledge-templates/{templateId}/knowledge-sets';
+};
+
+export type CreateKnowledgeSetErrors = {
+    /**
+     * `VALIDATION_FAILED`: one or more fields are invalid, listed in `errors`. `BAD_REQUEST`: the body is missing or is not valid JSON.
+     */
+    400: ApiError;
+    /**
+     * `TEMPLATE_NOT_FOUND`: no template has this id.
+     */
+    404: ApiError;
+};
+
+export type CreateKnowledgeSetError = CreateKnowledgeSetErrors[keyof CreateKnowledgeSetErrors];
+
+export type CreateKnowledgeSetResponses = {
+    /**
+     * The created set.
+     */
+    201: KnowledgeSetResponse;
+};
+
+export type CreateKnowledgeSetResponse = CreateKnowledgeSetResponses[keyof CreateKnowledgeSetResponses];

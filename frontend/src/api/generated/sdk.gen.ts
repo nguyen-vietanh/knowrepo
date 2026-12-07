@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateKnowledgeTemplateData, CreateKnowledgeTemplateErrors, CreateKnowledgeTemplateResponses, DeleteKnowledgeTemplateData, DeleteKnowledgeTemplateErrors, DeleteKnowledgeTemplateResponses, GetKnowledgeTemplateData, GetKnowledgeTemplateErrors, GetKnowledgeTemplateResponses, SearchKnowledgeTemplatesData, SearchKnowledgeTemplatesErrors, SearchKnowledgeTemplatesResponses, UpdateKnowledgeTemplateData, UpdateKnowledgeTemplateErrors, UpdateKnowledgeTemplateResponses } from './types.gen';
+import type { CreateKnowledgeSetData, CreateKnowledgeSetErrors, CreateKnowledgeSetResponses, CreateKnowledgeTemplateData, CreateKnowledgeTemplateErrors, CreateKnowledgeTemplateResponses, DeleteKnowledgeSetData, DeleteKnowledgeSetErrors, DeleteKnowledgeSetResponses, DeleteKnowledgeTemplateData, DeleteKnowledgeTemplateErrors, DeleteKnowledgeTemplateResponses, GetKnowledgeSetData, GetKnowledgeSetErrors, GetKnowledgeSetResponses, GetKnowledgeTemplateData, GetKnowledgeTemplateErrors, GetKnowledgeTemplateResponses, SearchKnowledgeSetsData, SearchKnowledgeSetsErrors, SearchKnowledgeSetsResponses, SearchKnowledgeTemplatesData, SearchKnowledgeTemplatesErrors, SearchKnowledgeTemplatesResponses, UpdateKnowledgeSetData, UpdateKnowledgeSetErrors, UpdateKnowledgeSetResponses, UpdateKnowledgeTemplateData, UpdateKnowledgeTemplateErrors, UpdateKnowledgeTemplateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -48,6 +48,37 @@ export const updateKnowledgeTemplate = <ThrowOnError extends boolean = false>(op
 });
 
 /**
+ * Delete a knowledge set
+ *
+ * Also deletes every record and vector store chunk of the set.
+ */
+export const deleteKnowledgeSet = <ThrowOnError extends boolean = false>(options: Options<DeleteKnowledgeSetData, ThrowOnError>): RequestResult<DeleteKnowledgeSetResponses, DeleteKnowledgeSetErrors, ThrowOnError> => (options.client ?? client).delete<DeleteKnowledgeSetResponses, DeleteKnowledgeSetErrors, ThrowOnError>({ url: '/api/knowledge-sets/{id}', ...options });
+
+/**
+ * Get a knowledge set
+ */
+export const getKnowledgeSet = <ThrowOnError extends boolean = false>(options: Options<GetKnowledgeSetData, ThrowOnError>): RequestResult<GetKnowledgeSetResponses, GetKnowledgeSetErrors, ThrowOnError> => (options.client ?? client).get<GetKnowledgeSetResponses, GetKnowledgeSetErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-sets/{id}',
+    ...options
+});
+
+/**
+ * Update a knowledge set
+ *
+ * Changes the name and description only. Fields and content template stay unchanged.
+ */
+export const updateKnowledgeSet = <ThrowOnError extends boolean = false>(options: Options<UpdateKnowledgeSetData, ThrowOnError>): RequestResult<UpdateKnowledgeSetResponses, UpdateKnowledgeSetErrors, ThrowOnError> => (options.client ?? client).put<UpdateKnowledgeSetResponses, UpdateKnowledgeSetErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-sets/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Search knowledge templates
  *
  * Lists templates page by page. `q` matches part of the name, ignoring case and Vietnamese accents. Sorting is only allowed by `updatedAt` (`asc` or `desc`). Defaults: `size=20`, `sort=updatedAt,desc`. `size` is capped at 100.
@@ -64,6 +95,32 @@ export const searchKnowledgeTemplates = <ThrowOnError extends boolean = false>(o
 export const createKnowledgeTemplate = <ThrowOnError extends boolean = false>(options: Options<CreateKnowledgeTemplateData, ThrowOnError>): RequestResult<CreateKnowledgeTemplateResponses, CreateKnowledgeTemplateErrors, ThrowOnError> => (options.client ?? client).post<CreateKnowledgeTemplateResponses, CreateKnowledgeTemplateErrors, ThrowOnError>({
     responseType: 'json',
     url: '/api/knowledge-templates',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Search knowledge sets of a template
+ *
+ * Lists the sets of one template page by page. `q` matches part of the name, ignoring case and Vietnamese accents. Sorting is only allowed by `updatedAt` (`asc` or `desc`). Defaults: `size=20`, `sort=updatedAt,desc`. `size` is capped at 100.
+ */
+export const searchKnowledgeSets = <ThrowOnError extends boolean = false>(options: Options<SearchKnowledgeSetsData, ThrowOnError>): RequestResult<SearchKnowledgeSetsResponses, SearchKnowledgeSetsErrors, ThrowOnError> => (options.client ?? client).get<SearchKnowledgeSetsResponses, SearchKnowledgeSetsErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-templates/{templateId}/knowledge-sets',
+    ...options
+});
+
+/**
+ * Create a knowledge set in a template
+ *
+ * The new set has no fields and no content template yet.
+ */
+export const createKnowledgeSet = <ThrowOnError extends boolean = false>(options: Options<CreateKnowledgeSetData, ThrowOnError>): RequestResult<CreateKnowledgeSetResponses, CreateKnowledgeSetErrors, ThrowOnError> => (options.client ?? client).post<CreateKnowledgeSetResponses, CreateKnowledgeSetErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-templates/{templateId}/knowledge-sets',
     ...options,
     headers: {
         'Content-Type': 'application/json',
