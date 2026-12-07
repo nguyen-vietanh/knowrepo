@@ -1,7 +1,12 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createKnowledgeTemplate, deleteKnowledgeTemplate, searchKnowledgeTemplates } from '../api/generated'
+import {
+  createKnowledgeTemplate,
+  deleteKnowledgeTemplate,
+  getKnowledgeTemplate,
+  searchKnowledgeTemplates,
+} from '../api/generated'
 import { aPage, aTemplate, fail, ok } from '../testing/apiResults'
 import { currentLocation, renderApp } from '../testing/renderApp'
 
@@ -96,6 +101,7 @@ describe('KnowledgeTemplateListPage', () => {
   })
 
   it('opens the detail page when a row is clicked', async () => {
+    vi.mocked(getKnowledgeTemplate).mockResolvedValue(ok(aTemplate()))
     renderApp('/templates')
 
     await userEvent.click(await screen.findByRole('cell', { name: 'Sản phẩm' }))
