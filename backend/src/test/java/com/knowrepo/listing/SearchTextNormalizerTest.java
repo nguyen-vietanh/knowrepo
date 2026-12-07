@@ -1,6 +1,8 @@
-package com.knowrepo.knowledgetemplate;
+package com.knowrepo.listing;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +16,11 @@ class SearchTextNormalizerTest {
 	@Test
 	void replacesDWithStroke() {
 		assertThat(SearchTextNormalizer.normalize("Đồ uống đặc biệt")).isEqualTo("do uong dac biet");
+	}
+
+	@Test
+	void literalPatternEscapesRegexAndNormalizes() {
+		assertThat(SearchTextNormalizer.toLiteralPattern("  Sản (x)  ")).isEqualTo(Pattern.quote("san (x)"));
 	}
 
 }
