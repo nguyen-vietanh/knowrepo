@@ -27,7 +27,7 @@ function KnowledgeTemplateTable({ templates, onEdit, onDelete }: KnowledgeTempla
           <TableCell sx={{ width: '30%' }}>Tên</TableCell>
           <TableCell>Mô tả</TableCell>
           <TableCell sx={{ width: 160 }}>Cập nhật</TableCell>
-          <TableCell sx={{ width: 104 }} />
+          <TableCell sx={{ width: 120 }} />
         </TableRow>
       </TableHead>
       <TableBody>
@@ -43,7 +43,7 @@ function KnowledgeTemplateTable({ templates, onEdit, onDelete }: KnowledgeTempla
               <Typography variant="body2" noWrap>{template.description}</Typography>
             </TableCell>
             <TableCell>{formatDateTime(template.updatedAt)}</TableCell>
-            <TableCell align="right">
+            <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 0 }}>
               <IconButton aria-label={`Sửa ${template.name}`} onClick={(event) => handleAction(event, () => onEdit(template))}>
                 <EditOutlined />
               </IconButton>
