@@ -1,9 +1,14 @@
 import { ThemeProvider } from '@mui/material/styles'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
-import { getKnowledgeSet, listKnowledgeFields } from '../api/generated'
+import {
+  createKnowledgeField,
+  getKnowledgeSet,
+  listKnowledgeFields,
+  updateKnowledgeField,
+} from '../api/generated'
 import KnowledgeSetDetailPage from '../knowledgeset/KnowledgeSetDetailPage'
 import { aField, aSet, fail, networkFailure, ok } from '../testing/apiResults'
 import { renderApp } from '../testing/renderApp'
@@ -88,5 +93,53 @@ describe('KnowledgeFieldSection', () => {
     await act(async () => resolveFirst(ok([aField({ key: 'old' })])))
 
     expect(screen.queryByRole('cell', { name: 'old' })).not.toBeInTheDocument()
+  })
+
+  it('adds a field and reloads', async () => {
+    vi.mocked(createKnowledgeField).mockResolvedValue(ok(aField()))
+    renderApp('/sets/s1')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Thêm trường' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Key' }), 'price')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Tên hiển thị' }), 'Giá')
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
+
+    expect(await screen.findByText('Đã thêm trường dữ liệu.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(listKnowledgeFields).toHaveBeenCalledTimes(2))
+  })
+
+  it('edits a field and reloads', async () => {
+    vi.mocked(updateKnowledgeField).mockResolvedValue(ok(aField()))
+    renderApp('/sets/s1')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sửa price' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+
+    expect(await screen.findByText('Đã lưu thay đổi.')).toBeInTheDocument()
+    await waitFor(() => expect(listKnowledgeFields).toHaveBeenCalledTimes(2))
+  })
+
+  it('reloads when the edited field is gone', async () => {
+    vi.mocked(updateKnowledgeField).mockResolvedValue(fail({ code: 'FIELD_NOT_FOUND', errors: [] }))
+    renderApp('/sets/s1')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sửa price' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+
+    expect(await screen.findByText('Trường dữ liệu không còn tồn tại.')).toBeInTheDocument()
+    await waitFor(() => expect(listKnowledgeFields).toHaveBeenCalledTimes(2))
+  })
+
+  it('shows the set not found state when saving to a deleted set', async () => {
+    vi.mocked(createKnowledgeField).mockResolvedValue(fail({ code: 'SET_NOT_FOUND', errors: [] }))
+    renderApp('/sets/s1')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Thêm trường' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Key' }), 'price')
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
+
+    expect(await screen.findByText('Không tìm thấy tập tri thức.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
