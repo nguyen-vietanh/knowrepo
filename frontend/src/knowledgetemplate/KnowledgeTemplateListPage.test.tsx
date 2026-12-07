@@ -5,6 +5,7 @@ import {
   createKnowledgeTemplate,
   deleteKnowledgeTemplate,
   getKnowledgeTemplate,
+  searchKnowledgeSets,
   searchKnowledgeTemplates,
 } from '../api/generated'
 import { aPage, aTemplate, fail, ok } from '../testing/apiResults'
@@ -16,6 +17,7 @@ describe('KnowledgeTemplateListPage', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.mocked(searchKnowledgeTemplates).mockResolvedValue(ok(aPage([aTemplate()])))
+    vi.mocked(searchKnowledgeSets).mockResolvedValue(ok(aPage([])))
   })
 
   afterEach(() => {
