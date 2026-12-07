@@ -10,6 +10,8 @@ import org.springframework.data.mongodb.core.index.IndexDirection;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import com.knowrepo.listing.SearchTextNormalizer;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
