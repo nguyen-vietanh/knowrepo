@@ -25,7 +25,7 @@ export type ApiError = {
     /**
      * Machine-readable error code.
      */
-    code: 'BAD_REQUEST' | 'VALIDATION_FAILED' | 'TEMPLATE_NOT_FOUND' | 'SET_NOT_FOUND' | 'INTERNAL_ERROR';
+    code: 'BAD_REQUEST' | 'VALIDATION_FAILED' | 'TEMPLATE_NOT_FOUND' | 'SET_NOT_FOUND' | 'FIELD_NOT_FOUND' | 'FIELD_KEY_TAKEN' | 'SET_HAS_RECORDS' | 'INTERNAL_ERROR';
     /**
      * English message for developers. Not meant to be shown to users.
      */
@@ -43,7 +43,7 @@ export type ErrorDetail = {
     /**
      * Machine-readable field error code.
      */
-    code: 'REQUIRED' | 'TOO_LONG';
+    code: 'REQUIRED' | 'TOO_LONG' | 'INVALID_FORMAT';
     /**
      * Paths of the fields concerned.
      */
@@ -80,6 +80,46 @@ export type KnowledgeTemplateResponse = {
      * When the template was last updated.
      */
     updatedAt: string;
+};
+
+/**
+ * New label, type and required flag of a field.
+ */
+export type KnowledgeFieldUpdateRequest = {
+    /**
+     * Display name of the field. Duplicates are allowed.
+     */
+    label: string;
+    /**
+     * Type of the field values.
+     */
+    type: 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'DATE';
+    /**
+     * Whether every record must have a value. Missing means `false`.
+     */
+    required?: boolean;
+};
+
+/**
+ * A field of a knowledge set.
+ */
+export type KnowledgeFieldResponse = {
+    /**
+     * Unique, case-sensitive key of the field.
+     */
+    key: string;
+    /**
+     * Display name of the field.
+     */
+    label: string;
+    /**
+     * Type of the field values.
+     */
+    type: 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'DATE';
+    /**
+     * Whether every record must have a value.
+     */
+    required: boolean;
 };
 
 /**
@@ -124,6 +164,28 @@ export type KnowledgeSetResponse = {
      * When the set was last updated.
      */
     updatedAt: string;
+};
+
+/**
+ * A field to add to the schema of a knowledge set.
+ */
+export type KnowledgeFieldCreateRequest = {
+    /**
+     * Unique, case-sensitive key of the field. Letters, digits and `_`, not starting with a digit. Cannot be changed later.
+     */
+    key: string;
+    /**
+     * Display name of the field. Duplicates are allowed.
+     */
+    label: string;
+    /**
+     * Type of the field values.
+     */
+    type: 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'DATE';
+    /**
+     * Whether every record must have a value. Defaults to `false`.
+     */
+    required?: boolean;
 };
 
 export type PageMetadata = {
@@ -227,6 +289,120 @@ export type UpdateKnowledgeTemplateResponses = {
 };
 
 export type UpdateKnowledgeTemplateResponse = UpdateKnowledgeTemplateResponses[keyof UpdateKnowledgeTemplateResponses];
+
+export type DeleteKnowledgeFieldData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the set.
+         */
+        setId: string;
+        /**
+         * Key of the field, case-sensitive.
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/api/knowledge-sets/{setId}/fields/{key}';
+};
+
+export type DeleteKnowledgeFieldErrors = {
+    /**
+     * `SET_NOT_FOUND`: no set has this id. `FIELD_NOT_FOUND`: the set has no field with this key.
+     */
+    404: ApiError;
+    /**
+     * `SET_HAS_RECORDS`: the set already has records.
+     */
+    409: ApiError;
+};
+
+export type DeleteKnowledgeFieldError = DeleteKnowledgeFieldErrors[keyof DeleteKnowledgeFieldErrors];
+
+export type DeleteKnowledgeFieldResponses = {
+    /**
+     * The field is deleted.
+     */
+    204: void;
+};
+
+export type DeleteKnowledgeFieldResponse = DeleteKnowledgeFieldResponses[keyof DeleteKnowledgeFieldResponses];
+
+export type GetKnowledgeFieldData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the set.
+         */
+        setId: string;
+        /**
+         * Key of the field, case-sensitive.
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/api/knowledge-sets/{setId}/fields/{key}';
+};
+
+export type GetKnowledgeFieldErrors = {
+    /**
+     * `SET_NOT_FOUND`: no set has this id. `FIELD_NOT_FOUND`: the set has no field with this key.
+     */
+    404: ApiError;
+};
+
+export type GetKnowledgeFieldError = GetKnowledgeFieldErrors[keyof GetKnowledgeFieldErrors];
+
+export type GetKnowledgeFieldResponses = {
+    /**
+     * The field.
+     */
+    200: KnowledgeFieldResponse;
+};
+
+export type GetKnowledgeFieldResponse = GetKnowledgeFieldResponses[keyof GetKnowledgeFieldResponses];
+
+export type UpdateKnowledgeFieldData = {
+    body: KnowledgeFieldUpdateRequest;
+    path: {
+        /**
+         * Id of the set.
+         */
+        setId: string;
+        /**
+         * Key of the field, case-sensitive.
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/api/knowledge-sets/{setId}/fields/{key}';
+};
+
+export type UpdateKnowledgeFieldErrors = {
+    /**
+     * `VALIDATION_FAILED`: one or more fields are invalid, listed in `errors`. `BAD_REQUEST`: the body is missing or is not valid JSON.
+     */
+    400: ApiError;
+    /**
+     * `SET_NOT_FOUND`: no set has this id. `FIELD_NOT_FOUND`: the set has no field with this key.
+     */
+    404: ApiError;
+    /**
+     * `SET_HAS_RECORDS`: the change would make existing records invalid.
+     */
+    409: ApiError;
+};
+
+export type UpdateKnowledgeFieldError = UpdateKnowledgeFieldErrors[keyof UpdateKnowledgeFieldErrors];
+
+export type UpdateKnowledgeFieldResponses = {
+    /**
+     * The updated field.
+     */
+    200: KnowledgeFieldResponse;
+};
+
+export type UpdateKnowledgeFieldResponse = UpdateKnowledgeFieldResponses[keyof UpdateKnowledgeFieldResponses];
 
 export type DeleteKnowledgeSetData = {
     body?: never;
@@ -464,3 +640,71 @@ export type CreateKnowledgeSetResponses = {
 };
 
 export type CreateKnowledgeSetResponse = CreateKnowledgeSetResponses[keyof CreateKnowledgeSetResponses];
+
+export type ListKnowledgeFieldsData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the set.
+         */
+        setId: string;
+    };
+    query?: never;
+    url: '/api/knowledge-sets/{setId}/fields';
+};
+
+export type ListKnowledgeFieldsErrors = {
+    /**
+     * `SET_NOT_FOUND`: no set has this id.
+     */
+    404: ApiError;
+};
+
+export type ListKnowledgeFieldsError = ListKnowledgeFieldsErrors[keyof ListKnowledgeFieldsErrors];
+
+export type ListKnowledgeFieldsResponses = {
+    /**
+     * The fields of the set.
+     */
+    200: Array<KnowledgeFieldResponse>;
+};
+
+export type ListKnowledgeFieldsResponse = ListKnowledgeFieldsResponses[keyof ListKnowledgeFieldsResponses];
+
+export type CreateKnowledgeFieldData = {
+    body: KnowledgeFieldCreateRequest;
+    path: {
+        /**
+         * Id of the set.
+         */
+        setId: string;
+    };
+    query?: never;
+    url: '/api/knowledge-sets/{setId}/fields';
+};
+
+export type CreateKnowledgeFieldErrors = {
+    /**
+     * `VALIDATION_FAILED`: one or more fields are invalid, listed in `errors`. `BAD_REQUEST`: the body is missing or is not valid JSON.
+     */
+    400: ApiError;
+    /**
+     * `SET_NOT_FOUND`: no set has this id.
+     */
+    404: ApiError;
+    /**
+     * `FIELD_KEY_TAKEN`: the set already has a field with this key. `SET_HAS_RECORDS`: the field is required and the set already has records.
+     */
+    409: ApiError;
+};
+
+export type CreateKnowledgeFieldError = CreateKnowledgeFieldErrors[keyof CreateKnowledgeFieldErrors];
+
+export type CreateKnowledgeFieldResponses = {
+    /**
+     * The created field.
+     */
+    201: KnowledgeFieldResponse;
+};
+
+export type CreateKnowledgeFieldResponse = CreateKnowledgeFieldResponses[keyof CreateKnowledgeFieldResponses];
