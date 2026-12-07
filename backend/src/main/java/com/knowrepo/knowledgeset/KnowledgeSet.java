@@ -12,6 +12,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
 
+import com.knowrepo.listing.SearchTextNormalizer;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,6 +21,7 @@ import lombok.experimental.FieldDefaults;
 
 @Document("knowledge_sets")
 @CompoundIndex(def = "{'templateId': 1, 'createdAt': -1}")
+@CompoundIndex(def = "{'templateId': 1, 'updatedAt': -1, '_id': -1}")
 @Getter
 @Setter
 @FieldDefaults(level = AccessLevel.PRIVATE)
@@ -34,6 +37,9 @@ public class KnowledgeSet {
 
 	String description;
 
+	@Setter(AccessLevel.NONE)
+	String searchText;
+
 	List<KnowledgeField> fields = new ArrayList<>();
 
 	String contentTemplate;
@@ -43,4 +49,9 @@ public class KnowledgeSet {
 
 	@LastModifiedDate
 	Instant updatedAt;
+
+	public void setName(String name) {
+		this.name = name;
+		this.searchText = SearchTextNormalizer.normalize(name);
+	}
 }

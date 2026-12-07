@@ -7,6 +7,7 @@ import static org.springframework.data.mongodb.core.query.Update.update;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.bson.Document;
 import org.bson.types.ObjectId;
@@ -15,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.mongodb.test.autoconfigure.DataMongoTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
 import com.knowrepo.MongoIndexes;
@@ -91,6 +94,33 @@ class KnowledgeSetRepositoryTest {
 	void templateIdIndexExists() {
 		assertThat(MongoIndexes.keysOf(mongoTemplate, KnowledgeSet.class))
 				.contains("templateId:ASC,createdAt:DESC");
+	}
+
+	@Test
+	void setNameFillsSearchText() {
+		KnowledgeSet set = new KnowledgeSet();
+
+		set.setName("Điện Thoại");
+
+		assertThat(set.getSearchText()).isEqualTo("dien thoai");
+	}
+
+	@Test
+	void templateIdUpdatedAtIndexExists() {
+		assertThat(MongoIndexes.keysOf(mongoTemplate, KnowledgeSet.class))
+			.contains("templateId:ASC,updatedAt:DESC,_id:DESC");
+	}
+
+	@Test
+	void searchRegexStaysInsideTemplate() {
+		repository.save(setOf(TEMPLATE_A, "Điện thoại"));
+		repository.save(setOf(TEMPLATE_B, "Điện thoại"));
+
+		Page<KnowledgeSet> page = repository.findByTemplateIdAndSearchTextRegex(TEMPLATE_A, Pattern.quote("dien"), PageRequest.of(0, 10));
+
+		assertThat(page.getContent())
+			.extracting(KnowledgeSet::getTemplateId)
+			.containsExactly(TEMPLATE_A);
 	}
 
 	private KnowledgeSet setOf(String templateId, String name) {
