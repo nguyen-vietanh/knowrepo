@@ -1,4 +1,4 @@
-import type { ApiError, KnowledgeTemplateResponse, PageMetadata } from '../api/generated'
+import type { ApiError, KnowledgeSetResponse, KnowledgeTemplateResponse, PageMetadata } from '../api/generated'
 
 export function ok(data: unknown): never {
   return { data, error: undefined } as never
@@ -23,7 +23,19 @@ export function aTemplate(overrides?: Partial<KnowledgeTemplateResponse>): Knowl
   }
 }
 
-export function aPage(content: KnowledgeTemplateResponse[], page?: Partial<PageMetadata>) {
+export function aSet(overrides?: Partial<KnowledgeSetResponse>): KnowledgeSetResponse {
+  return {
+    id: 's1',
+    templateId: 't1',
+    name: 'Điện thoại',
+    description: 'Các dòng điện thoại',
+    createdAt: '2026-12-07T02:00:00Z',
+    updatedAt: '2026-12-07T03:30:00Z',
+    ...overrides,
+  }
+}
+
+export function aPage<T>(content: T[], page?: Partial<PageMetadata>) {
   return {
     content,
     page: { size: 20, number: 0, totalElements: content.length, totalPages: content.length ? 1 : 0, ...page },
