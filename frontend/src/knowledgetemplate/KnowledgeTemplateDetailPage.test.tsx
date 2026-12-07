@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   deleteKnowledgeTemplate,
   getKnowledgeTemplate,
+  searchKnowledgeSets,
   searchKnowledgeTemplates,
   updateKnowledgeTemplate,
 } from '../api/generated'
@@ -17,6 +18,7 @@ describe('KnowledgeTemplateDetailPage', () => {
     vi.resetAllMocks()
     vi.mocked(getKnowledgeTemplate).mockResolvedValue(ok(aTemplate()))
     vi.mocked(searchKnowledgeTemplates).mockResolvedValue(ok(aPage([])))
+    vi.mocked(searchKnowledgeSets).mockResolvedValue(ok(aPage([])))
   })
 
   it('shows the template', async () => {

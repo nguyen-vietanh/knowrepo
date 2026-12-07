@@ -7,6 +7,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { getKnowledgeTemplate, type KnowledgeTemplateResponse } from '../api/generated'
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import { formatDateTime } from '../format/formatDateTime'
+import KnowledgeSetSection from '../knowledgeset/KnowledgeSetSection'
 import NoticeSnackbar, { type Notice } from '../layout/NoticeSnackbar'
 import KnowledgeTemplateDeleteDialog from './KnowledgeTemplateDeleteDialog'
 import KnowledgeTemplateFormDialog from './KnowledgeTemplateFormDialog'
@@ -15,9 +16,11 @@ type KnowledgeTemplateDetailsProps = {
   template: KnowledgeTemplateResponse
   onEdit: () => void
   onDelete: () => void
+  onNotice: (notice: Notice) => void
+  onTemplateNotFound: () => void
 }
 
-function KnowledgeTemplateDetails({ template, onEdit, onDelete }: KnowledgeTemplateDetailsProps) {
+function KnowledgeTemplateDetails({ template, onEdit, onDelete, onNotice, onTemplateNotFound }: KnowledgeTemplateDetailsProps) {
   return (
     <Stack spacing={2}>
       <Link component={RouterLink} to="/templates" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
@@ -33,8 +36,12 @@ function KnowledgeTemplateDetails({ template, onEdit, onDelete }: KnowledgeTempl
       <Typography variant="body2" color="text.secondary">
         {`Tạo: ${formatDateTime(template.createdAt)} · Cập nhật: ${formatDateTime(template.updatedAt)}`}
       </Typography>
-      <Typography variant="h6" component="h2" sx={{ pt: 2 }}>Tập tri thức</Typography>
-      <Typography color="text.secondary">Sắp có.</Typography>
+      <KnowledgeSetSection
+        key={template.id}
+        templateId={template.id}
+        onNotice={onNotice}
+        onTemplateNotFound={onTemplateNotFound}
+      />
     </Stack>
   )
 }
@@ -112,7 +119,15 @@ function KnowledgeTemplateDetailPage() {
         </Alert>
       )
     }
-    return <KnowledgeTemplateDetails template={template} onEdit={() => setEditing(true)} onDelete={() => setDeleting(true)} />
+    return (
+      <KnowledgeTemplateDetails
+        template={template}
+        onEdit={() => setEditing(true)}
+        onDelete={() => setDeleting(true)}
+        onNotice={setNotice}
+        onTemplateNotFound={() => setNotFound(true)}
+      />
+    )
   }
 
   return (
