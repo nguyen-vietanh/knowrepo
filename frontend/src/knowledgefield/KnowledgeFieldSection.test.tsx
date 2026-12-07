@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import {
   createKnowledgeField,
+  deleteKnowledgeField,
   getKnowledgeSet,
   listKnowledgeFields,
   updateKnowledgeField,
@@ -141,5 +142,17 @@ describe('KnowledgeFieldSection', () => {
 
     expect(await screen.findByText('Không tìm thấy tập tri thức.')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('deletes a field and reloads', async () => {
+    vi.mocked(deleteKnowledgeField).mockResolvedValue(ok(undefined))
+    renderApp('/sets/s1')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Xoá price' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Xoá' }))
+
+    expect(deleteKnowledgeField).toHaveBeenCalledWith({ path: { setId: 's1', key: 'price' } })
+    expect(await screen.findByText('Đã xoá trường dữ liệu.')).toBeInTheDocument()
+    await waitFor(() => expect(listKnowledgeFields).toHaveBeenCalledTimes(2))
   })
 })
