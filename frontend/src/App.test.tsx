@@ -1,9 +1,17 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { searchKnowledgeTemplates } from './api/generated'
+import { aPage, ok } from './testing/apiResults'
 import { currentLocation, renderApp } from './testing/renderApp'
 
+vi.mock('./api/generated')
+
 describe('App', () => {
+  beforeEach(() => {
+    vi.mocked(searchKnowledgeTemplates).mockResolvedValue(ok(aPage([])))
+  })
+
   it('redirects the root path to the template list', () => {
     renderApp('/')
 
