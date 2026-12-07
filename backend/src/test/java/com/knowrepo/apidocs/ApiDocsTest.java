@@ -22,6 +22,8 @@ class ApiDocsTest {
 	private static final String DOCS_PATH = "/api/docs/";
 	private static final String TEMPLATES_PATH = "$.paths['/api/knowledge-templates']";
 	private static final String TEMPLATE_PATH = "$.paths['/api/knowledge-templates/{id}']";
+	private static final String SETS_PATH = "$.paths['/api/knowledge-templates/{templateId}/knowledge-sets']";
+	private static final String SET_PATH = "$.paths['/api/knowledge-sets/{id}']";
 	private static final String EXAMPLE_CODES = ".responses['%s'].content['application/json'].examples.*.value.code";
 
 	@Autowired
@@ -63,7 +65,9 @@ class ApiDocsTest {
 	void everyEndpointHasNamedOperation() {
 		spec().extractingPath("$.paths.*.*.operationId").asArray().containsExactlyInAnyOrder(
 			"searchKnowledgeTemplates", "getKnowledgeTemplate", "createKnowledgeTemplate",
-			"updateKnowledgeTemplate", "deleteKnowledgeTemplate");
+			"updateKnowledgeTemplate", "deleteKnowledgeTemplate",
+			"searchKnowledgeSets", "createKnowledgeSet", "getKnowledgeSet",
+			"updateKnowledgeSet", "deleteKnowledgeSet");
 	}
 
 	@Test
@@ -163,6 +167,54 @@ class ApiDocsTest {
 		spec().extractingPath(request + ".properties.name.maxLength").isEqualTo(100);
 		spec().extractingPath(request + ".properties.description.maxLength").isEqualTo(1000);
 	}
+
+	@Test
+	void setResponseSchemaRequiresAlwaysPresentFields() {
+		spec().extractingPath("$.components.schemas.KnowledgeSetResponse.required").asArray()
+			.containsExactlyInAnyOrder("id", "templateId", "name", "createdAt", "updatedAt");
+	}
+
+	@Test
+	void setNotFoundExamplesShowSetNotFound() {
+		for (String method : new String[] { "get", "put", "delete" }) {
+			spec().extractingPath(SET_PATH + "." + method + EXAMPLE_CODES.formatted("404")).asArray()
+				.containsExactly("SET_NOT_FOUND");
+		}
+	}
+
+	@Test
+	void setListAndCreateDocumentTemplateNotFound() {
+		for (String method : new String[] { "get", "post" }) {
+			spec().extractingPath(SETS_PATH + "." + method + EXAMPLE_CODES.formatted("404")).asArray()
+				.containsExactly("TEMPLATE_NOT_FOUND");
+		}
+	}
+
+	@Test
+	void setResponsesAreDocumented() {
+		spec().extractingPath(SETS_PATH + ".get.responses").asMap().containsOnlyKeys("200", "400", "404");
+		spec().extractingPath(SETS_PATH + ".post.responses").asMap().containsOnlyKeys("201", "400", "404");
+		spec().hasPath(SETS_PATH + ".post.responses['201'].headers.Location");
+		spec().extractingPath(SET_PATH + ".get.responses").asMap().containsOnlyKeys("200", "404");
+		spec().extractingPath(SET_PATH + ".put.responses").asMap().containsOnlyKeys("200", "400", "404");
+		spec().extractingPath(SET_PATH + ".delete.responses").asMap().containsOnlyKeys("204", "404");
+	}
+
+	@Test
+	void setSearchExposesPagingParameters() {
+		spec().extractingPath(SETS_PATH + ".get.parameters[*].name").asArray()
+			.containsExactlyInAnyOrder("templateId", "q", "page", "size", "sort");
+	}
+
+	@Test
+	void setRequestSchemaCarriesConstraints() {
+		String request = "$.components.schemas.KnowledgeSetRequest";
+
+		spec().extractingPath(request + ".required").asArray().contains("name");
+		spec().extractingPath(request + ".properties.name.maxLength").isEqualTo(100);
+		spec().extractingPath(request + ".properties.description.maxLength").isEqualTo(1000);
+	}
+
 	@Test
 	void swaggerUiLoadsSpecFromApiDocs() {
 		MvcTestResult result = mvc.get().uri("/api/docs/openapi/swagger-config").exchange();
