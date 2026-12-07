@@ -3,16 +3,18 @@ import EditOutlined from '@mui/icons-material/EditOutlined'
 import { IconButton, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import type { MouseEvent } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
-import type { KnowledgeTemplateResponse } from '../api/generated'
 import { formatDateTime } from '../format/formatDateTime'
 
-type KnowledgeTemplateTableProps = {
-  templates: KnowledgeTemplateResponse[]
-  onEdit: (template: KnowledgeTemplateResponse) => void
-  onDelete: (template: KnowledgeTemplateResponse) => void
+export type NamedItem = { id: string; name: string; description?: string; updatedAt: string }
+
+type NamedItemTableProps<T extends NamedItem> = {
+  items: T[]
+  detailPath: (item: T) => string
+  onEdit: (item: T) => void
+  onDelete: (item: T) => void
 }
 
-function KnowledgeTemplateTable({ templates, onEdit, onDelete }: KnowledgeTemplateTableProps) {
+function NamedItemTable<T extends NamedItem>({ items, detailPath, onEdit, onDelete }: NamedItemTableProps<T>) {
   const navigate = useNavigate()
 
   function handleAction(event: MouseEvent, action: () => void) {
@@ -31,35 +33,35 @@ function KnowledgeTemplateTable({ templates, onEdit, onDelete }: KnowledgeTempla
         </TableRow>
       </TableHead>
       <TableBody>
-        {templates.map((template) => (
+        {items.map((item) => (
           <TableRow
-            key={template.id}
+            key={item.id}
             hover
             sx={{ cursor: 'pointer' }}
-            onClick={() => navigate(`/templates/${template.id}`)}
+            onClick={() => navigate(detailPath(item))}
           >
             <TableCell>
               <Link
                 component={RouterLink}
-                to={`/templates/${template.id}`}
+                to={detailPath(item)}
                 color="inherit"
                 underline="hover"
                 onClick={(event) => event.stopPropagation()}
               >
-                {template.name}
+                {item.name}
               </Link>
             </TableCell>
             <TableCell>
-              <Typography variant="body2" noWrap>{template.description}</Typography>
+              <Typography variant="body2" noWrap>{item.description}</Typography>
             </TableCell>
-            <TableCell>{formatDateTime(template.updatedAt)}</TableCell>
+            <TableCell>{formatDateTime(item.updatedAt)}</TableCell>
             <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 0 }}>
-              <IconButton aria-label={`Sửa ${template.name}`} onClick={(event) => handleAction(event, () => onEdit(template))}>
+              <IconButton aria-label={`Sửa ${item.name}`} onClick={(event) => handleAction(event, () => onEdit(item))}>
                 <EditOutlined />
               </IconButton>
               <IconButton
-                aria-label={`Xoá ${template.name}`}
-                onClick={(event) => handleAction(event, () => onDelete(template))}
+                aria-label={`Xoá ${item.name}`}
+                onClick={(event) => handleAction(event, () => onDelete(item))}
               >
                 <DeleteOutlined />
               </IconButton>
@@ -71,4 +73,4 @@ function KnowledgeTemplateTable({ templates, onEdit, onDelete }: KnowledgeTempla
   )
 }
 
-export default KnowledgeTemplateTable
+export default NamedItemTable

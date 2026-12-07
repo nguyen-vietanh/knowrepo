@@ -7,27 +7,14 @@ import {
   type KnowledgeTemplateResponse,
   type PagedModelKnowledgeTemplateResponse,
 } from '../api/generated'
+import NamedItemTable from '../common/NamedItemTable'
+import { parsePage, withPage } from '../common/pageParams'
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import NoticeSnackbar, { type Notice } from '../layout/NoticeSnackbar'
 import KnowledgeTemplateDeleteDialog from './KnowledgeTemplateDeleteDialog'
 import KnowledgeTemplateFormDialog from './KnowledgeTemplateFormDialog'
-import KnowledgeTemplateTable from './KnowledgeTemplateTable'
 
 const SEARCH_DELAY_MS = 300
-
-function parsePage(value: string | null): number {
-  const page = Number(value)
-  return value !== null && Number.isInteger(page) && page >= 0 ? page : 0
-}
-
-function withPage(params: URLSearchParams, page: number): URLSearchParams {
-  if (page === 0) {
-    params.delete('page')
-  } else {
-    params.set('page', String(page))
-  }
-  return params
-}
 
 function emptyMessage(q: string): string {
   return q ? `Không có mẫu nào khớp với “${q}”.` : 'Chưa có mẫu tri thức nào.'
@@ -147,7 +134,12 @@ function KnowledgeTemplateListPage() {
       <Box sx={{ height: 4 }}>{loading && <LinearProgress />}</Box>
       {result && templates.length === 0 && <Typography color="text.secondary">{emptyMessage(q)}</Typography>}
       {templates.length > 0 && (
-        <KnowledgeTemplateTable templates={templates} onEdit={setEditing} onDelete={setDeleting} />
+        <NamedItemTable
+          items={templates}
+          detailPath={(template) => `/templates/${template.id}`}
+          onEdit={setEditing}
+          onDelete={setDeleting}
+        />
       )}
       {totalPages > 1 && (
         <Pagination
