@@ -51,6 +51,31 @@ public class KnowledgeFieldService {
 		return field;
 	}
 
+	/**
+	 * Replaces the label, type and required flag of a field and keeps its key and position.
+	 *
+	 * @throws ApiException {@code SET_NOT_FOUND} if the set does not exist,
+	 *                      {@code FIELD_NOT_FOUND} if the set has no field with this key
+	 */
+	public KnowledgeField update(String setId, String key, KnowledgeFieldUpdateRequest request) {
+		KnowledgeSet set = this.knowledgeSetService.get(setId);
+		int index = indexOf(set, key);
+		KnowledgeField field = request.toField(key);
+		set.getFields().set(index, field);
+		this.knowledgeSetRepository.save(set);
+		return field;
+	}
+
+	/**
+	 * @throws ApiException {@code SET_NOT_FOUND} if the set does not exist,
+	 *                      {@code FIELD_NOT_FOUND} if the set has no field with this key
+	 */
+	public void delete(String setId, String key) {
+		KnowledgeSet set = this.knowledgeSetService.get(setId);
+		set.getFields().remove(indexOf(set, key));
+		this.knowledgeSetRepository.save(set);
+	}
+
 	private int indexOf(KnowledgeSet set, String key) {
 		int index = findIndex(set, key);
 		if (index < 0) {

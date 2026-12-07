@@ -175,6 +175,114 @@ class KnowledgeFieldCrudApiTest {
 				+ "\",\"errors\":[]}");
 	}
 
+	@Test
+	void updateChangesLabelTypeAndRequired() {
+		post(setId, PRICE);
+
+		MvcTestResult result = put(setId, "price", "{\"label\":\"Giá bán\",\"type\":\"TEXT\",\"required\":true}");
+
+		assertThat(result).hasStatus(200).bodyJson().isStrictlyEqualTo("""
+			{"key":"price","label":"Giá bán","type":"TEXT","required":true}
+			""");
+		assertThat(storedFields())
+			.containsExactly(new KnowledgeField("price", "Giá bán", KnowledgeFieldType.TEXT, true));
+	}
+
+	@Test
+	void updateWithoutRequiredSetsFalse() {
+		post(setId, PRICE);
+
+		MvcTestResult result = put(setId, "price", "{\"label\":\"Giá\",\"type\":\"NUMBER\"}");
+
+		assertThat(result).hasStatus(200).bodyJson().extractingPath("$.required").isEqualTo(false);
+	}
+
+	@Test
+	void updateKeepsPositionOtherFieldsAndSet() {
+		KnowledgeSet before = saveSetWithFields("a", "b", "c");
+
+		put(setId, "b", "{\"label\":\"Bê\",\"type\":\"DATE\",\"required\":true}");
+
+		KnowledgeSet after = setRepository.findById(setId).orElseThrow();
+		assertThat(after.getFields()).containsExactly(
+			before.getFields().get(0),
+			new KnowledgeField("b", "Bê", KnowledgeFieldType.DATE, true),
+			before.getFields().get(2));
+		assertThat(after.getName()).isEqualTo(before.getName());
+		assertThat(after.getDescription()).isEqualTo(before.getDescription());
+		assertThat(after.getContentTemplate()).isEqualTo("{{a}}");
+		assertThat(after.getCreatedAt()).isEqualTo(before.getCreatedAt());
+	}
+
+	@Test
+	void updateValidatesBody() {
+		post(setId, PRICE);
+
+		MvcTestResult result = put(setId, "price", "{\"label\":\"\",\"type\":null}");
+
+		assertThat(result).hasStatus(400).bodyJson().extractingPath("$.errors[?(@.code == 'REQUIRED')].fields[0]")
+			.asList().containsExactlyInAnyOrder("label", "type");
+	}
+
+	@Test
+	void updateMissingFieldIsFieldNotFound() {
+		assertThat(put(setId, "nope", field("nope")))
+			.hasStatus(404)
+			.bodyJson().extractingPath("$.code").isEqualTo("FIELD_NOT_FOUND");
+	}
+
+	@Test
+	void updateInMissingSetIsSetNotFound() {
+		assertThat(put(MISSING_ID, "price", field("price")))
+			.hasStatus(404)
+			.bodyJson().extractingPath("$.code").isEqualTo("SET_NOT_FOUND");
+	}
+
+	@Test
+	void deleteRemovesOnlyThatField() {
+		saveSetWithFields("a", "b", "c");
+
+		assertThat(delete(setId, "b")).hasStatus(204);
+
+		assertThat(storedFields()).extracting(KnowledgeField::key).containsExactly("a", "c");
+	}
+
+	@Test
+	void deleteMissingFieldIsFieldNotFound() {
+		assertThat(delete(setId, "nope"))
+			.hasStatus(404)
+			.bodyJson().extractingPath("$.code").isEqualTo("FIELD_NOT_FOUND");
+	}
+
+	@Test
+	void deleteInMissingSetIsSetNotFound() {
+		assertThat(delete(MISSING_ID, "price"))
+			.hasStatus(404)
+			.bodyJson().extractingPath("$.code").isEqualTo("SET_NOT_FOUND");
+	}
+
+	private MvcTestResult put(String setId, String key, String json) {
+		return mvc.put().uri("/api/knowledge-sets/{setId}/fields/{key}", setId, key)
+			.contentType(APPLICATION_JSON)
+			.content(json)
+			.exchange();
+	}
+
+	private MvcTestResult delete(String setId, String key) {
+		return mvc.delete().uri("/api/knowledge-sets/{setId}/fields/{key}", setId, key).exchange();
+	}
+
+	private KnowledgeSet saveSetWithFields(String... keys) {
+		KnowledgeSet set = setRepository.findById(setId).orElseThrow();
+		set.setDescription("Mô tả");
+		set.setContentTemplate("{{a}}");
+		for (String key : keys) {
+			set.getFields().add(new KnowledgeField(key, "Nhãn " + key, KnowledgeFieldType.TEXT, false));
+		}
+		setRepository.save(set);
+		return setRepository.findById(setId).orElseThrow();
+	}
+
 	private MvcTestResult post(String setId, String json) {
 		return mvc.post().uri("/api/knowledge-sets/{setId}/fields", setId)
 			.contentType(APPLICATION_JSON)
