@@ -2,12 +2,18 @@ package com.knowrepo.knowledgeset;
 
 import java.net.URI;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort.Direction;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
+import org.springframework.data.web.SortDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
@@ -21,6 +27,14 @@ import lombok.experimental.FieldDefaults;
 public class KnowledgeSetController {
 
 	KnowledgeSetService knowledgeSetService;
+
+	@GetMapping("/api/knowledge-templates/{templateId}/knowledge-sets")
+	PagedModel<KnowledgeSetResponse> search(
+		@PathVariable String templateId,
+		@RequestParam(required = false) String q,
+		@PageableDefault(size = 20) @SortDefault(sort = "updatedAt", direction = Direction.DESC) Pageable pageable) {
+		return new PagedModel<>(this.knowledgeSetService.search(templateId, q, pageable).map(KnowledgeSetResponse::from));
+	}
 
 	@GetMapping("/api/knowledge-sets/{id}")
 	KnowledgeSetResponse get(@PathVariable String id) {
