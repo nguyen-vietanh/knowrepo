@@ -15,6 +15,12 @@ describe('toFieldErrors', () => {
     expect(errors.fields.description).toBe('Tối đa 1000 ký tự.')
   })
 
+  it('maps INVALID_FORMAT to its message', () => {
+    const errors = toFieldErrors([{ code: 'INVALID_FORMAT', fields: ['name'], params: {} }], formFields)
+
+    expect(errors.fields.name).toBe('Chỉ gồm chữ cái không dấu, chữ số và dấu _, không bắt đầu bằng chữ số.')
+  })
+
   it('uses a fallback message for an unknown code', () => {
     const errors = toFieldErrors([{ code: 'NEW_CODE' as never, fields: ['name'], params: {} }], formFields)
 
