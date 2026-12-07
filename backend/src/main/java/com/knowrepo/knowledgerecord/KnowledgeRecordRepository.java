@@ -14,6 +14,8 @@ public interface KnowledgeRecordRepository extends MongoRepository<KnowledgeReco
 
 	List<KnowledgeRecord> findBySetIdAndIdLessThanOrderByIdDesc(String setId, String id, Limit limit);
 
+	boolean existsBySetId(String setId);
+
 	long countBySetIdAndEmbeddingStatus(String setId, EmbeddingStatus status);
 
 	@Query("{ 'setId': ?0 }")
