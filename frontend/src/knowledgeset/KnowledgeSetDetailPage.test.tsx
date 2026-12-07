@@ -5,6 +5,7 @@ import {
   deleteKnowledgeSet,
   getKnowledgeSet,
   getKnowledgeTemplate,
+  listKnowledgeFields,
   searchKnowledgeSets,
   updateKnowledgeSet,
 } from '../api/generated'
@@ -18,6 +19,7 @@ describe('KnowledgeSetDetailPage', () => {
     vi.resetAllMocks()
     vi.mocked(getKnowledgeSet).mockResolvedValue(ok(aSet()))
     vi.mocked(getKnowledgeTemplate).mockResolvedValue(ok(aTemplate()))
+    vi.mocked(listKnowledgeFields).mockResolvedValue(ok([]))
     vi.mocked(searchKnowledgeSets).mockResolvedValue(ok(aPage([])))
   })
 

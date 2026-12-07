@@ -1,4 +1,10 @@
-import type { ApiError, KnowledgeSetResponse, KnowledgeTemplateResponse, PageMetadata } from '../api/generated'
+import type {
+  ApiError,
+  KnowledgeFieldResponse,
+  KnowledgeSetResponse,
+  KnowledgeTemplateResponse,
+  PageMetadata,
+} from '../api/generated'
 
 export function ok(data: unknown): never {
   return { data, error: undefined } as never
@@ -33,6 +39,10 @@ export function aSet(overrides?: Partial<KnowledgeSetResponse>): KnowledgeSetRes
     updatedAt: '2026-12-07T03:30:00Z',
     ...overrides,
   }
+}
+
+export function aField(overrides?: Partial<KnowledgeFieldResponse>): KnowledgeFieldResponse {
+  return { key: 'price', label: 'Giá (VNĐ)', type: 'NUMBER', required: true, ...overrides }
 }
 
 export function aPage<T>(content: T[], page?: Partial<PageMetadata>) {
