@@ -1,8 +1,8 @@
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import EditOutlined from '@mui/icons-material/EditOutlined'
-import { IconButton, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { IconButton, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import type { MouseEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import type { KnowledgeTemplateResponse } from '../api/generated'
 import { formatDateTime } from '../format/formatDateTime'
 
@@ -38,7 +38,17 @@ function KnowledgeTemplateTable({ templates, onEdit, onDelete }: KnowledgeTempla
             sx={{ cursor: 'pointer' }}
             onClick={() => navigate(`/templates/${template.id}`)}
           >
-            <TableCell>{template.name}</TableCell>
+            <TableCell>
+              <Link
+                component={RouterLink}
+                to={`/templates/${template.id}`}
+                color="inherit"
+                underline="hover"
+                onClick={(event) => event.stopPropagation()}
+              >
+                {template.name}
+              </Link>
+            </TableCell>
             <TableCell>
               <Typography variant="body2" noWrap>{template.description}</Typography>
             </TableCell>

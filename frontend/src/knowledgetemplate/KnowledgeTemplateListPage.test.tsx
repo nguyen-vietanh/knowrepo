@@ -144,4 +144,10 @@ describe('KnowledgeTemplateListPage', () => {
 
     expect(await screen.findByRole('cell', { name: 'Sản phẩm' })).toBeInTheDocument()
   })
+
+  it('links each template name to its detail page', async () => {
+    renderApp('/templates')
+
+    expect(await screen.findByRole('link', { name: 'Sản phẩm' })).toHaveAttribute('href', '/templates/t1')
+  })
 })
