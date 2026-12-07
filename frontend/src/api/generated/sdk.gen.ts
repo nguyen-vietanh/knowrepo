@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateKnowledgeSetData, CreateKnowledgeSetErrors, CreateKnowledgeSetResponses, CreateKnowledgeTemplateData, CreateKnowledgeTemplateErrors, CreateKnowledgeTemplateResponses, DeleteKnowledgeSetData, DeleteKnowledgeSetErrors, DeleteKnowledgeSetResponses, DeleteKnowledgeTemplateData, DeleteKnowledgeTemplateErrors, DeleteKnowledgeTemplateResponses, GetKnowledgeSetData, GetKnowledgeSetErrors, GetKnowledgeSetResponses, GetKnowledgeTemplateData, GetKnowledgeTemplateErrors, GetKnowledgeTemplateResponses, SearchKnowledgeSetsData, SearchKnowledgeSetsErrors, SearchKnowledgeSetsResponses, SearchKnowledgeTemplatesData, SearchKnowledgeTemplatesErrors, SearchKnowledgeTemplatesResponses, UpdateKnowledgeSetData, UpdateKnowledgeSetErrors, UpdateKnowledgeSetResponses, UpdateKnowledgeTemplateData, UpdateKnowledgeTemplateErrors, UpdateKnowledgeTemplateResponses } from './types.gen';
+import type { CreateKnowledgeFieldData, CreateKnowledgeFieldErrors, CreateKnowledgeFieldResponses, CreateKnowledgeSetData, CreateKnowledgeSetErrors, CreateKnowledgeSetResponses, CreateKnowledgeTemplateData, CreateKnowledgeTemplateErrors, CreateKnowledgeTemplateResponses, DeleteKnowledgeFieldData, DeleteKnowledgeFieldErrors, DeleteKnowledgeFieldResponses, DeleteKnowledgeSetData, DeleteKnowledgeSetErrors, DeleteKnowledgeSetResponses, DeleteKnowledgeTemplateData, DeleteKnowledgeTemplateErrors, DeleteKnowledgeTemplateResponses, GetKnowledgeFieldData, GetKnowledgeFieldErrors, GetKnowledgeFieldResponses, GetKnowledgeSetData, GetKnowledgeSetErrors, GetKnowledgeSetResponses, GetKnowledgeTemplateData, GetKnowledgeTemplateErrors, GetKnowledgeTemplateResponses, ListKnowledgeFieldsData, ListKnowledgeFieldsErrors, ListKnowledgeFieldsResponses, SearchKnowledgeSetsData, SearchKnowledgeSetsErrors, SearchKnowledgeSetsResponses, SearchKnowledgeTemplatesData, SearchKnowledgeTemplatesErrors, SearchKnowledgeTemplatesResponses, UpdateKnowledgeFieldData, UpdateKnowledgeFieldErrors, UpdateKnowledgeFieldResponses, UpdateKnowledgeSetData, UpdateKnowledgeSetErrors, UpdateKnowledgeSetResponses, UpdateKnowledgeTemplateData, UpdateKnowledgeTemplateErrors, UpdateKnowledgeTemplateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -40,6 +40,37 @@ export const getKnowledgeTemplate = <ThrowOnError extends boolean = false>(optio
 export const updateKnowledgeTemplate = <ThrowOnError extends boolean = false>(options: Options<UpdateKnowledgeTemplateData, ThrowOnError>): RequestResult<UpdateKnowledgeTemplateResponses, UpdateKnowledgeTemplateErrors, ThrowOnError> => (options.client ?? client).put<UpdateKnowledgeTemplateResponses, UpdateKnowledgeTemplateErrors, ThrowOnError>({
     responseType: 'json',
     url: '/api/knowledge-templates/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a field of a knowledge set
+ *
+ * Only allowed while the set has no records.
+ */
+export const deleteKnowledgeField = <ThrowOnError extends boolean = false>(options: Options<DeleteKnowledgeFieldData, ThrowOnError>): RequestResult<DeleteKnowledgeFieldResponses, DeleteKnowledgeFieldErrors, ThrowOnError> => (options.client ?? client).delete<DeleteKnowledgeFieldResponses, DeleteKnowledgeFieldErrors, ThrowOnError>({ url: '/api/knowledge-sets/{setId}/fields/{key}', ...options });
+
+/**
+ * Get a field of a knowledge set
+ */
+export const getKnowledgeField = <ThrowOnError extends boolean = false>(options: Options<GetKnowledgeFieldData, ThrowOnError>): RequestResult<GetKnowledgeFieldResponses, GetKnowledgeFieldErrors, ThrowOnError> => (options.client ?? client).get<GetKnowledgeFieldResponses, GetKnowledgeFieldErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-sets/{setId}/fields/{key}',
+    ...options
+});
+
+/**
+ * Update a field of a knowledge set
+ *
+ * Replaces the label, type and required flag; the key and position stay the same. A missing `required` means `false`. When the set already has records, the type cannot change and the field cannot become required; the label can always change.
+ */
+export const updateKnowledgeField = <ThrowOnError extends boolean = false>(options: Options<UpdateKnowledgeFieldData, ThrowOnError>): RequestResult<UpdateKnowledgeFieldResponses, UpdateKnowledgeFieldErrors, ThrowOnError> => (options.client ?? client).put<UpdateKnowledgeFieldResponses, UpdateKnowledgeFieldErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-sets/{setId}/fields/{key}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -121,6 +152,32 @@ export const searchKnowledgeSets = <ThrowOnError extends boolean = false>(option
 export const createKnowledgeSet = <ThrowOnError extends boolean = false>(options: Options<CreateKnowledgeSetData, ThrowOnError>): RequestResult<CreateKnowledgeSetResponses, CreateKnowledgeSetErrors, ThrowOnError> => (options.client ?? client).post<CreateKnowledgeSetResponses, CreateKnowledgeSetErrors, ThrowOnError>({
     responseType: 'json',
     url: '/api/knowledge-templates/{templateId}/knowledge-sets',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List the fields of a knowledge set
+ *
+ * Returns every field in schema order. Not paginated.
+ */
+export const listKnowledgeFields = <ThrowOnError extends boolean = false>(options: Options<ListKnowledgeFieldsData, ThrowOnError>): RequestResult<ListKnowledgeFieldsResponses, ListKnowledgeFieldsErrors, ThrowOnError> => (options.client ?? client).get<ListKnowledgeFieldsResponses, ListKnowledgeFieldsErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-sets/{setId}/fields',
+    ...options
+});
+
+/**
+ * Add a field to a knowledge set
+ *
+ * Appends the field at the end of the schema. The key cannot be changed later. When the set already has records, only optional fields (`required: false`) can be added.
+ */
+export const createKnowledgeField = <ThrowOnError extends boolean = false>(options: Options<CreateKnowledgeFieldData, ThrowOnError>): RequestResult<CreateKnowledgeFieldResponses, CreateKnowledgeFieldErrors, ThrowOnError> => (options.client ?? client).post<CreateKnowledgeFieldResponses, CreateKnowledgeFieldErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-sets/{setId}/fields',
     ...options,
     headers: {
         'Content-Type': 'application/json',
