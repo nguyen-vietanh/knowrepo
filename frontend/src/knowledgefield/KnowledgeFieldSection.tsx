@@ -20,6 +20,7 @@ import { listKnowledgeFields, type KnowledgeFieldResponse } from '../api/generat
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import type { Notice } from '../layout/NoticeSnackbar'
 import { FIELD_TYPE_LABELS } from './fieldTypeLabels'
+import KnowledgeFieldDeleteDialog from './KnowledgeFieldDeleteDialog'
 import KnowledgeFieldFormDialog from './KnowledgeFieldFormDialog'
 
 type KnowledgeFieldSectionProps = {
@@ -31,9 +32,10 @@ type KnowledgeFieldSectionProps = {
 type KnowledgeFieldTableProps = {
   fields: KnowledgeFieldResponse[]
   onEdit: (field: KnowledgeFieldResponse) => void
+  onDelete: (field: KnowledgeFieldResponse) => void
 }
 
-function KnowledgeFieldTable({ fields, onEdit }: KnowledgeFieldTableProps) {
+function KnowledgeFieldTable({ fields, onEdit, onDelete }: KnowledgeFieldTableProps) {
   return (
     <Table sx={{ tableLayout: 'fixed' }}>
       <TableHead>
@@ -56,7 +58,7 @@ function KnowledgeFieldTable({ fields, onEdit }: KnowledgeFieldTableProps) {
               <IconButton aria-label={`Sửa ${field.key}`} onClick={() => onEdit(field)}>
                 <EditOutlined />
               </IconButton>
-              <IconButton aria-label={`Xoá ${field.key}`}>
+              <IconButton aria-label={`Xoá ${field.key}`} onClick={() => onDelete(field)}>
                 <DeleteOutlined />
               </IconButton>
             </TableCell>
@@ -74,6 +76,7 @@ function KnowledgeFieldSection({ setId, onNotice, onSetNotFound }: KnowledgeFiel
   const [reloadCount, setReloadCount] = useState(0)
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<KnowledgeFieldResponse>()
+  const [deleting, setDeleting] = useState<KnowledgeFieldResponse>()
 
   const request = JSON.stringify([setId, reloadCount])
   const loading = loadedRequest !== request
@@ -126,6 +129,11 @@ function KnowledgeFieldSection({ setId, onNotice, onSetNotFound }: KnowledgeFiel
     setReloadCount((count) => count + 1)
   }
 
+  function handleDeleted() {
+    setDeleting(undefined)
+    reload('Đã xoá trường dữ liệu.')
+  }
+
   function handleSetNotFound() {
     closeDialogs()
     onSetNotFound()
@@ -147,7 +155,9 @@ function KnowledgeFieldSection({ setId, onNotice, onSetNotFound }: KnowledgeFiel
       )}
       <Box sx={{ height: 4 }}>{loading && <LinearProgress />}</Box>
       {fields?.length === 0 && <Typography color="text.secondary">Tập này chưa có trường dữ liệu nào.</Typography>}
-      {fields && fields.length > 0 && <KnowledgeFieldTable fields={fields} onEdit={setEditing} />}
+      {fields && fields.length > 0 && (
+        <KnowledgeFieldTable fields={fields} onEdit={setEditing} onDelete={setDeleting} />
+      )}
       {(creating || editing) && (
         <KnowledgeFieldFormDialog
           setId={setId}
@@ -156,6 +166,14 @@ function KnowledgeFieldSection({ setId, onNotice, onSetNotFound }: KnowledgeFiel
           onSaved={handleSaved}
           onFieldNotFound={handleFieldNotFound}
           onSetNotFound={handleSetNotFound}
+        />
+      )}
+      {deleting && (
+        <KnowledgeFieldDeleteDialog
+          setId={setId}
+          field={deleting}
+          onClose={() => setDeleting(undefined)}
+          onDeleted={handleDeleted}
         />
       )}
     </Stack>
