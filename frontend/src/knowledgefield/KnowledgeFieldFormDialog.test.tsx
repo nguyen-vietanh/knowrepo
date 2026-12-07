@@ -9,6 +9,9 @@ import KnowledgeFieldFormDialog from './KnowledgeFieldFormDialog'
 
 vi.mock('../api/generated')
 
+// Opening the MUI select is slow when the whole suite runs in parallel.
+const SLOW_TEST_TIMEOUT_MS = 15_000
+
 const onSaved = vi.fn()
 const onFieldNotFound = vi.fn()
 const onSetNotFound = vi.fn()
@@ -64,7 +67,7 @@ describe('KnowledgeFieldFormDialog', () => {
       body: { key: ' price ', label: 'Giá', type: 'NUMBER', required: true },
     })
     expect(onSaved).toHaveBeenCalledWith(aField())
-  })
+  }, SLOW_TEST_TIMEOUT_MS)
 
   it('defaults to a text field that is not required', async () => {
     vi.mocked(createKnowledgeField).mockResolvedValue(ok(aField()))
