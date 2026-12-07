@@ -16,6 +16,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.metadata.ConstraintDescriptor;
 import lombok.extern.slf4j.Slf4j;
@@ -63,6 +65,8 @@ public class ApiErrorHandler extends ResponseEntityExceptionHandler {
 		List<String> fields = List.of(fieldError.getField());
 		return switch (constraint.getAnnotation()) {
 			case NotBlank ignored -> new ErrorDetail(FieldErrorCode.REQUIRED, fields, Map.of());
+			case NotNull ignored -> new ErrorDetail(FieldErrorCode.REQUIRED, fields, Map.of());
+			case Pattern ignored -> new ErrorDetail(FieldErrorCode.INVALID_FORMAT, fields, Map.of());
 			case Size size -> new ErrorDetail(FieldErrorCode.TOO_LONG, fields, Map.of("max", size.max()));
 			default -> throw new IllegalStateException("No error code for constraint " + constraint.getAnnotation());
 		};
