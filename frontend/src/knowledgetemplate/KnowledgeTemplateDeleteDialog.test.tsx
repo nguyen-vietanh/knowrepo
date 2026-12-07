@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@mui/material/styles'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { deleteKnowledgeTemplate } from '../api/generated'
@@ -70,5 +70,15 @@ describe('KnowledgeTemplateDeleteDialog', () => {
     await userEvent.dblClick(screen.getByRole('button', { name: 'Xoá' }))
 
     expect(deleteKnowledgeTemplate).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays open when Escape is pressed while deleting', async () => {
+    vi.mocked(deleteKnowledgeTemplate).mockReturnValue(new Promise(() => {}) as never)
+    renderDialog()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Xoá' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

@@ -49,7 +49,7 @@ function KnowledgeTemplateFormDialog({ template, onClose, onSaved, onNotFound }:
   }
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
       <form onSubmit={handleSubmit}>
         <DialogTitle>{template ? 'Sửa mẫu tri thức' : 'Tạo mẫu tri thức'}</DialogTitle>
         <DialogContent>
