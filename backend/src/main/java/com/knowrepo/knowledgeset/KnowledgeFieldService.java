@@ -78,11 +78,13 @@ public class KnowledgeFieldService {
 	/**
 	 * @throws ApiException {@code SET_NOT_FOUND} if the set does not exist,
 	 *                      {@code FIELD_NOT_FOUND} if the set has no field with this key,
+	 *                      {@code FIELD_IN_TEMPLATE} if the content template uses the field,
 	 *                      {@code SET_HAS_RECORDS} if the set has records
 	 */
 	public void delete(String setId, String key) {
 		KnowledgeSet set = this.knowledgeSetService.get(setId);
 		int index = indexOf(set, key);
+		rejectIfUsedInContentTemplate(set, key);
 		rejectIfSetHasRecords(setId, "Cannot delete field " + key + ": knowledge set " + setId + " has records");
 		set.getFields().remove(index);
 		this.knowledgeSetRepository.save(set);
@@ -95,6 +97,14 @@ public class KnowledgeFieldService {
 		} else if (!current.required() && changed.required()) {
 			rejectIfSetHasRecords(setId,
 				"Cannot make field " + current.key() + " required: knowledge set " + setId + " has records");
+		}
+	}
+
+	private void rejectIfUsedInContentTemplate(KnowledgeSet set, String key) {
+		String contentTemplate = set.getContentTemplate();
+		if (contentTemplate != null && ContentTemplatePlaceholders.findAll(contentTemplate).contains(key)) {
+			throw new ApiException(HttpStatus.CONFLICT, ErrorCode.FIELD_IN_TEMPLATE,
+				"Cannot delete field " + key + ": the content template of knowledge set " + set.getId() + " uses it");
 		}
 	}
 
