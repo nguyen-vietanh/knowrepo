@@ -4,10 +4,11 @@ import EditOutlined from '@mui/icons-material/EditOutlined'
 import { Alert, Box, Button, CircularProgress, Link, Stack, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
-import { getKnowledgeSet, type KnowledgeSetResponse } from '../api/generated'
+import { getKnowledgeSet, type KnowledgeFieldResponse, type KnowledgeSetResponse } from '../api/generated'
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import { formatDateTime } from '../format/formatDateTime'
 import KnowledgeFieldSection from '../knowledgefield/KnowledgeFieldSection'
+import KnowledgeRecordSection from '../knowledgerecord/KnowledgeRecordSection'
 import NoticeSnackbar, { type Notice } from '../layout/NoticeSnackbar'
 import KnowledgeSetDeleteDialog from './KnowledgeSetDeleteDialog'
 import KnowledgeSetFormDialog from './KnowledgeSetFormDialog'
@@ -21,6 +22,8 @@ type KnowledgeSetDetailsProps = {
 }
 
 function KnowledgeSetDetails({ set, onEdit, onDelete, onNotice, onSetNotFound }: KnowledgeSetDetailsProps) {
+  const [fields, setFields] = useState<KnowledgeFieldResponse[]>()
+
   return (
     <Stack spacing={2}>
       <Link
@@ -40,9 +43,13 @@ function KnowledgeSetDetails({ set, onEdit, onDelete, onNotice, onSetNotFound }:
       <Typography variant="body2" color="text.secondary">
         {`Tạo: ${formatDateTime(set.createdAt)} · Cập nhật: ${formatDateTime(set.updatedAt)}`}
       </Typography>
-      <KnowledgeFieldSection setId={set.id} onNotice={onNotice} onSetNotFound={onSetNotFound} />
-      <Typography variant="h6" component="h2" sx={{ pt: 2 }}>Bản ghi</Typography>
-      <Typography color="text.secondary">Sắp có.</Typography>
+      <KnowledgeFieldSection
+        setId={set.id}
+        onFieldsLoaded={setFields}
+        onNotice={onNotice}
+        onSetNotFound={onSetNotFound}
+      />
+      <KnowledgeRecordSection setId={set.id} fields={fields} onNotice={onNotice} onSetNotFound={onSetNotFound} />
     </Stack>
   )
 }

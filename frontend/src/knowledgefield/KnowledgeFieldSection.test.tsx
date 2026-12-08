@@ -8,10 +8,11 @@ import {
   deleteKnowledgeField,
   getKnowledgeSet,
   listKnowledgeFields,
+  listKnowledgeRecords,
   updateKnowledgeField,
 } from '../api/generated'
 import KnowledgeSetDetailPage from '../knowledgeset/KnowledgeSetDetailPage'
-import { aField, aSet, fail, networkFailure, ok } from '../testing/apiResults'
+import { aField, aRecordPage, aSet, fail, networkFailure, ok } from '../testing/apiResults'
 import { renderApp } from '../testing/renderApp'
 import theme from '../theme'
 
@@ -20,6 +21,7 @@ vi.mock('../api/generated')
 describe('KnowledgeFieldSection', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([])))
     vi.mocked(getKnowledgeSet).mockResolvedValue(ok(aSet()))
     vi.mocked(listKnowledgeFields).mockResolvedValue(
       ok([aField(), aField({ key: 'name', label: 'Tên', type: 'TEXT', required: false })]),

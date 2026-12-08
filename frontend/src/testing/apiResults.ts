@@ -1,6 +1,7 @@
 import type {
   ApiError,
   KnowledgeFieldResponse,
+  KnowledgeRecordResponse,
   KnowledgeSetResponse,
   KnowledgeTemplateResponse,
   PageMetadata,
@@ -50,4 +51,20 @@ export function aPage<T>(content: T[], page?: Partial<PageMetadata>) {
     content,
     page: { size: 20, number: 0, totalElements: content.length, totalPages: content.length ? 1 : 0, ...page },
   }
+}
+
+export function aRecord(overrides?: Partial<KnowledgeRecordResponse>): KnowledgeRecordResponse {
+  return {
+    id: 'r1',
+    setId: 's1',
+    values: { price: 12000000 },
+    embedding: { status: 'PENDING', error: null },
+    createdAt: '2026-12-07T02:00:00Z',
+    updatedAt: '2026-12-07T03:30:00Z',
+    ...overrides,
+  }
+}
+
+export function aRecordPage(items: KnowledgeRecordResponse[], nextCursor: string | null = null) {
+  return { items, nextCursor }
 }

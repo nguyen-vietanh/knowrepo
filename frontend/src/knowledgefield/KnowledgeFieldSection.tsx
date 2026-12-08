@@ -25,6 +25,7 @@ import KnowledgeFieldFormDialog from './KnowledgeFieldFormDialog'
 
 type KnowledgeFieldSectionProps = {
   setId: string
+  onFieldsLoaded: (fields: KnowledgeFieldResponse[]) => void
   onNotice: (notice: Notice) => void
   onSetNotFound: () => void
 }
@@ -69,7 +70,7 @@ function KnowledgeFieldTable({ fields, onEdit, onDelete }: KnowledgeFieldTablePr
   )
 }
 
-function KnowledgeFieldSection({ setId, onNotice, onSetNotFound }: KnowledgeFieldSectionProps) {
+function KnowledgeFieldSection({ setId, onFieldsLoaded, onNotice, onSetNotFound }: KnowledgeFieldSectionProps) {
   const [fields, setFields] = useState<KnowledgeFieldResponse[]>()
   const [loadedRequest, setLoadedRequest] = useState<string>()
   const [failed, setFailed] = useState(false)
@@ -100,6 +101,7 @@ function KnowledgeFieldSection({ setId, onNotice, onSetNotFound }: KnowledgeFiel
       }
       setFailed(false)
       setFields(response.data)
+      onFieldsLoaded(response.data)
     })
     return () => {
       stale = true

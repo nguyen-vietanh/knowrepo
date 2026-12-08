@@ -9,11 +9,12 @@ import {
   getKnowledgeSet,
   getKnowledgeTemplate,
   listKnowledgeFields,
+  listKnowledgeRecords,
   searchKnowledgeSets,
   updateKnowledgeSet,
 } from '../api/generated'
 import KnowledgeTemplateDetailPage from '../knowledgetemplate/KnowledgeTemplateDetailPage'
-import { aPage, aSet, aTemplate, fail, ok } from '../testing/apiResults'
+import { aPage, aRecordPage, aSet, aTemplate, fail, ok } from '../testing/apiResults'
 import { currentLocation, renderApp } from '../testing/renderApp'
 import theme from '../theme'
 
@@ -22,6 +23,7 @@ vi.mock('../api/generated')
 describe('KnowledgeSetSection', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([])))
     vi.mocked(getKnowledgeTemplate).mockResolvedValue(ok(aTemplate()))
     vi.mocked(listKnowledgeFields).mockResolvedValue(ok([]))
     vi.mocked(searchKnowledgeSets).mockResolvedValue(ok(aPage([aSet()])))
