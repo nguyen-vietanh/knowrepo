@@ -128,7 +128,7 @@ export const getKnowledgeRecord = <ThrowOnError extends boolean = false>(options
 /**
  * Update a knowledge record
  *
- * Replaces all values: fields not sent are removed. The embedding status goes back to `PENDING`. `values` is checked against the fields of the set; every invalid value is reported in `errors` with the path `values.<key>`: `REQUIRED` (a required field is missing, `null` or a blank text), `INVALID_TYPE` (wrong JSON kind, `params.type` is the field type), `INVALID_FORMAT` (a `DATE` that is not a real day written `YYYY-MM-DD`), `TOO_LONG` (a `TEXT` over 10000 characters) and `UNKNOWN_FIELD` (a key that is not a field of the set). Optional fields sent as `null` are not stored.
+ * Replaces all values: fields not sent are removed. The embedding status goes back to `PENDING`. `values` is checked against the fields of the set; every invalid value is reported in `errors` with the path `values.<key>`: `REQUIRED` (a required field is missing, `null` or a blank text), `INVALID_TYPE` (wrong JSON kind, `params.type` is the field type), `INVALID_FORMAT` (a `DATE` that is not a real day written `YYYY-MM-DD`, or a `NUMBER` too large to store), `TOO_LONG` (a `TEXT` over 10000 characters) and `UNKNOWN_FIELD` (a key that is not a field of the set). Optional fields sent as `null` are not stored.
  */
 export const updateKnowledgeRecord = <ThrowOnError extends boolean = false>(options: Options<UpdateKnowledgeRecordData, ThrowOnError>): RequestResult<UpdateKnowledgeRecordResponses, UpdateKnowledgeRecordErrors, ThrowOnError> => (options.client ?? client).put<UpdateKnowledgeRecordResponses, UpdateKnowledgeRecordErrors, ThrowOnError>({
     responseType: 'json',
@@ -204,7 +204,7 @@ export const listKnowledgeRecords = <ThrowOnError extends boolean = false>(optio
 /**
  * Add a record to a knowledge set
  *
- * The record is saved with embedding status `PENDING`. `values` is checked against the fields of the set; every invalid value is reported in `errors` with the path `values.<key>`: `REQUIRED` (a required field is missing, `null` or a blank text), `INVALID_TYPE` (wrong JSON kind, `params.type` is the field type), `INVALID_FORMAT` (a `DATE` that is not a real day written `YYYY-MM-DD`), `TOO_LONG` (a `TEXT` over 10000 characters) and `UNKNOWN_FIELD` (a key that is not a field of the set). Optional fields sent as `null` are not stored.
+ * The record is saved with embedding status `PENDING`. `values` is checked against the fields of the set; every invalid value is reported in `errors` with the path `values.<key>`: `REQUIRED` (a required field is missing, `null` or a blank text), `INVALID_TYPE` (wrong JSON kind, `params.type` is the field type), `INVALID_FORMAT` (a `DATE` that is not a real day written `YYYY-MM-DD`, or a `NUMBER` too large to store), `TOO_LONG` (a `TEXT` over 10000 characters) and `UNKNOWN_FIELD` (a key that is not a field of the set). Optional fields sent as `null` are not stored.
  */
 export const createKnowledgeRecord = <ThrowOnError extends boolean = false>(options: Options<CreateKnowledgeRecordData, ThrowOnError>): RequestResult<CreateKnowledgeRecordResponses, CreateKnowledgeRecordErrors, ThrowOnError> => (options.client ?? client).post<CreateKnowledgeRecordResponses, CreateKnowledgeRecordErrors, ThrowOnError>({
     responseType: 'json',
