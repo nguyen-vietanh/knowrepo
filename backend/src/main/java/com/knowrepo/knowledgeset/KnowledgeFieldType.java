@@ -38,9 +38,17 @@ public enum KnowledgeFieldType {
 				return integer.longValue();
 			}
 			if (jsonValue instanceof Number number) {
-				return number.doubleValue();
+				return toFiniteDouble(number);
 			}
 			throw invalidType();
+		}
+
+		private double toFiniteDouble(Number number) {
+			double value = number.doubleValue();
+			if (!Double.isFinite(value)) {
+				throw new InvalidFieldValueException(FieldErrorCode.INVALID_FORMAT, Map.of());
+			}
+			return value;
 		}
 	},
 	BOOLEAN {
