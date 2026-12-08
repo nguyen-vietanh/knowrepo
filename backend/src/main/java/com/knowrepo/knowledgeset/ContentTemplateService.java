@@ -2,6 +2,7 @@ package com.knowrepo.knowledgeset;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 
@@ -9,6 +10,7 @@ import com.knowrepo.error.ApiException;
 import com.knowrepo.error.ErrorDetail;
 import com.knowrepo.error.FieldErrorCode;
 import com.knowrepo.error.ValuesValidationException;
+import com.knowrepo.knowledgerecord.KnowledgeRecordRepository;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ public class ContentTemplateService {
 
 	KnowledgeSetService knowledgeSetService;
 	KnowledgeSetRepository knowledgeSetRepository;
+	KnowledgeRecordRepository knowledgeRecordRepository;
 
 	/**
 	 * @throws ApiException {@code SET_NOT_FOUND} if the set does not exist
@@ -30,7 +33,8 @@ public class ContentTemplateService {
 	}
 
 	/**
-	 * Replaces the content template of a set, stored exactly as sent.
+	 * Replaces the content template of a set, stored exactly as sent. When the
+	 * template changes, every record of the set goes back to {@code PENDING}.
 	 *
 	 * @throws ApiException               {@code SET_NOT_FOUND} if the set does not exist
 	 * @throws ValuesValidationException {@code UNKNOWN_PLACEHOLDER} for each placeholder
@@ -39,8 +43,13 @@ public class ContentTemplateService {
 	public ContentTemplateResponse update(String setId, ContentTemplateRequest request) {
 		KnowledgeSet set = this.knowledgeSetService.get(setId);
 		rejectUnknownPlaceholders(set, request.contentTemplate());
+		String previous = set.getContentTemplate();
 		set.setContentTemplate(request.contentTemplate());
-		return ContentTemplateResponse.from(this.knowledgeSetRepository.save(set));
+		KnowledgeSet saved = this.knowledgeSetRepository.save(set);
+		if (!Objects.equals(previous, request.contentTemplate())) {
+			this.knowledgeRecordRepository.markAllPendingBySetId(setId);
+		}
+		return ContentTemplateResponse.from(saved);
 	}
 
 	private void rejectUnknownPlaceholders(KnowledgeSet set, String contentTemplate) {
