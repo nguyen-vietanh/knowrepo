@@ -57,6 +57,13 @@ class KnowledgeFieldTypeTest {
 	}
 
 	@Test
+	void numberRejectsValuesTooLargeForDouble() {
+		BigInteger tooLarge = new BigInteger("1".repeat(400));
+		assertInvalid(KnowledgeFieldType.NUMBER, tooLarge, FieldErrorCode.INVALID_FORMAT, Map.of());
+		assertInvalid(KnowledgeFieldType.NUMBER, Double.POSITIVE_INFINITY, FieldErrorCode.INVALID_FORMAT, Map.of());
+	}
+
+	@Test
 	void booleanRejectsString() {
 		assertInvalid(KnowledgeFieldType.BOOLEAN, "true", FieldErrorCode.INVALID_TYPE, Map.of("type", "BOOLEAN"));
 		assertThat(KnowledgeFieldType.BOOLEAN.toStoredValue(false)).isEqualTo(false);
