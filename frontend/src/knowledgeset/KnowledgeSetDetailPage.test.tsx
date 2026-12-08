@@ -6,10 +6,11 @@ import {
   getKnowledgeSet,
   getKnowledgeTemplate,
   listKnowledgeFields,
+  listKnowledgeRecords,
   searchKnowledgeSets,
   updateKnowledgeSet,
 } from '../api/generated'
-import { aPage, aSet, aTemplate, fail, networkFailure, ok } from '../testing/apiResults'
+import { aPage, aRecordPage, aSet, aTemplate, fail, networkFailure, ok } from '../testing/apiResults'
 import { currentLocation, renderApp } from '../testing/renderApp'
 
 vi.mock('../api/generated')
@@ -17,6 +18,7 @@ vi.mock('../api/generated')
 describe('KnowledgeSetDetailPage', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([])))
     vi.mocked(getKnowledgeSet).mockResolvedValue(ok(aSet()))
     vi.mocked(getKnowledgeTemplate).mockResolvedValue(ok(aTemplate()))
     vi.mocked(listKnowledgeFields).mockResolvedValue(ok([]))
@@ -29,7 +31,6 @@ describe('KnowledgeSetDetailPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Điện thoại' })).toBeInTheDocument()
     expect(screen.getByText('Các dòng điện thoại')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Bản ghi' })).toBeInTheDocument()
-    expect(screen.getByText('Sắp có.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Mẫu tri thức' })).toHaveAttribute('href', '/templates/t1')
     expect(getKnowledgeSet).toHaveBeenCalledWith({ path: { id: 's1' } })
   })
