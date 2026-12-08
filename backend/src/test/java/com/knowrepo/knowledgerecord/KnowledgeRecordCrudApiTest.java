@@ -6,11 +6,15 @@ import static org.springframework.http.MediaType.APPLICATION_JSON;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -51,6 +55,9 @@ class KnowledgeRecordCrudApiTest {
 
 	@Autowired
 	private KnowledgeRecordRepository recordRepository;
+
+	@Autowired
+	private VectorStore vectorStore;
 
 	private String setId;
 
@@ -130,6 +137,92 @@ class KnowledgeRecordCrudApiTest {
 		assertThat(get(id)).hasStatus(404).bodyJson().extractingPath("$.code").isEqualTo("RECORD_NOT_FOUND");
 	}
 
+	@Test
+	void updateReplacesAllValues() {
+		String id = idOf(post(setId, "{\"values\":{\"name\":\"A\",\"price\":5}}"));
+
+		MvcTestResult result = put(id, "{\"values\":{\"name\":\"B\"}}");
+
+		assertThat(result).hasStatus(200).bodyJson().extractingPath("$.values").isEqualTo(Map.of("name", "B"));
+		assertThat(recordRepository.findById(id).orElseThrow().getValues()).isEqualTo(Map.of("name", "B"));
+	}
+
+	@Test
+	void updateResetsEmbeddingAndKeepsCreatedAt() {
+		KnowledgeRecord saved = saveFailedRecord();
+
+		MvcTestResult result = put(saved.getId(), "{\"values\":{\"name\":\"B\"}}");
+
+		assertThat(result).hasStatus(200).bodyJson().extractingPath("$.embedding").asMap()
+			.containsEntry("status", "PENDING")
+			.containsEntry("error", null);
+		KnowledgeRecord updated = recordRepository.findById(saved.getId()).orElseThrow();
+		assertThat(updated.getEmbedding().getChunkCount()).isEqualTo(3);
+		assertThat(updated.getCreatedAt()).isEqualTo(saved.getCreatedAt());
+		assertThat(updated.getUpdatedAt()).isAfter(saved.getUpdatedAt());
+	}
+
+	@Test
+	void updateValidatesValues() {
+		String id = idOf(post(setId, "{\"values\":{\"name\":\"A\"}}"));
+
+		MvcTestResult result = put(id, "{\"values\":{}}");
+
+		assertThat(result).hasStatus(400).bodyJson().isLenientlyEqualTo("""
+			{"code":"VALIDATION_FAILED","errors":[{"code":"REQUIRED","fields":["values.name"],"params":{}}]}
+			""");
+		assertThat(recordRepository.findById(id).orElseThrow().getValues()).isEqualTo(Map.of("name", "A"));
+	}
+
+	@Test
+	void updateWithoutValuesIsRequired() {
+		String id = idOf(post(setId, "{\"values\":{\"name\":\"A\"}}"));
+
+		assertThat(put(id, "{}")).hasStatus(400).bodyJson().isLenientlyEqualTo("""
+			{"code":"VALIDATION_FAILED","errors":[{"code":"REQUIRED","fields":["values"],"params":{}}]}
+			""");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { MISSING_ID, "abc" })
+	void updateMissingRecordIsRecordNotFound(String id) {
+		assertThat(put(id, PHONE)).hasStatus(404).bodyJson().extractingPath("$.code").isEqualTo("RECORD_NOT_FOUND");
+	}
+
+	@Test
+	void deleteRemovesRecord() {
+		String id = idOf(post(setId, PHONE));
+
+		assertThat(delete(id)).hasStatus(204);
+		assertThat(recordRepository.existsById(id)).isFalse();
+	}
+
+	@Test
+	void deleteRemovesOnlyItsPoints() {
+		String deletedId = saveRecordWithPoint("a");
+		String keptId = saveRecordWithPoint("b");
+
+		delete(deletedId);
+
+		assertThat(pointCountOfRecord(deletedId)).isZero();
+		assertThat(pointCountOfRecord(keptId)).isEqualTo(1);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { MISSING_ID, "abc" })
+	void deleteMissingRecordIsRecordNotFound(String id) {
+		assertThat(delete(id)).hasStatus(404).bodyJson().extractingPath("$.code").isEqualTo("RECORD_NOT_FOUND");
+	}
+
+	@Test
+	void createdRecordLocksSchema() {
+		post(setId, PHONE);
+
+		assertThat(mvc.delete().uri("/api/knowledge-sets/{setId}/fields/price", setId))
+			.hasStatus(409)
+			.bodyJson().extractingPath("$.code").isEqualTo("SET_HAS_RECORDS");
+	}
+
 	private MvcTestResult post(String setId, String json) {
 		return mvc.post().uri("/api/knowledge-sets/{setId}/records", setId)
 			.contentType(APPLICATION_JSON)
@@ -139,6 +232,46 @@ class KnowledgeRecordCrudApiTest {
 
 	private MvcTestResult get(String id) {
 		return mvc.get().uri("/api/knowledge-records/{id}", id).exchange();
+	}
+
+	private MvcTestResult put(String id, String json) {
+		return mvc.put().uri("/api/knowledge-records/{id}", id)
+			.contentType(APPLICATION_JSON)
+			.content(json)
+			.exchange();
+	}
+
+	private MvcTestResult delete(String id) {
+		return mvc.delete().uri("/api/knowledge-records/{id}", id).exchange();
+	}
+
+	private KnowledgeRecord saveFailedRecord() {
+		KnowledgeRecord knowledgeRecord = new KnowledgeRecord();
+		knowledgeRecord.setSetId(setId);
+		knowledgeRecord.setValues(Map.of("name", "A"));
+		knowledgeRecord.getEmbedding().setStatus(EmbeddingStatus.FAILED);
+		knowledgeRecord.getEmbedding().setError("boom");
+		knowledgeRecord.getEmbedding().setChunkCount(3);
+		String id = recordRepository.save(knowledgeRecord).getId();
+		return recordRepository.findById(id).orElseThrow();
+	}
+
+	private String saveRecordWithPoint(String name) {
+		KnowledgeRecord knowledgeRecord = new KnowledgeRecord();
+		knowledgeRecord.setSetId(setId);
+		knowledgeRecord.setValues(Map.of("name", name));
+		String recordId = recordRepository.save(knowledgeRecord).getId();
+		vectorStore.add(List.of(new Document(name + " content", Map.of("recordId", recordId, "setId", setId))));
+		return recordId;
+	}
+
+	private int pointCountOfRecord(String recordId) {
+		SearchRequest request = SearchRequest.builder()
+			.query("content")
+			.topK(10)
+			.filterExpression("recordId == '" + recordId + "'")
+			.build();
+		return vectorStore.similaritySearch(request).size();
 	}
 
 	private String idOf(MvcTestResult result) {
