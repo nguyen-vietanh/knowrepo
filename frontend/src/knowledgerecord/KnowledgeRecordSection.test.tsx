@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { createKnowledgeField, getKnowledgeSet, listKnowledgeFields, listKnowledgeRecords } from '../api/generated'
 import KnowledgeSetDetailPage from '../knowledgeset/KnowledgeSetDetailPage'
+import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import { aField, aRecord, aRecordPage, aSet, fail, networkFailure, ok } from '../testing/apiResults'
 import { renderApp } from '../testing/renderApp'
 import theme from '../theme'
@@ -133,5 +134,73 @@ describe('KnowledgeRecordSection', () => {
     const table = await screen.findByRole('table', { name: 'Bản ghi' })
     expect(await within(table).findByRole('columnheader', { name: 'Tồn kho' })).toBeInTheDocument()
     expect(listKnowledgeRecords).toHaveBeenCalledTimes(2)
+  })
+
+  describe('load more', () => {
+    const first = aRecord({ id: 'r1', values: { name: 'Phone X' } })
+    const second = aRecord({ id: 'r2', values: { name: 'Phone Y' } })
+
+    it('loads the next page', async () => {
+      vi.mocked(listKnowledgeRecords)
+        .mockResolvedValueOnce(ok(aRecordPage([first], 'r1')))
+        .mockResolvedValueOnce(ok(aRecordPage([second])))
+      renderApp('/sets/s1')
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Tải thêm' }))
+
+      await waitFor(async () => expect(await findRecordRows()).toHaveLength(2))
+      const [firstRow, secondRow] = await findRecordRows()
+      expect(firstRow).toHaveTextContent('Phone X')
+      expect(secondRow).toHaveTextContent('Phone Y')
+      expect(listKnowledgeRecords).toHaveBeenLastCalledWith({ path: { setId: 's1' }, query: { after: 'r1' } })
+      expect(screen.queryByRole('button', { name: 'Tải thêm' })).not.toBeInTheDocument()
+    })
+
+    it('hides load more on the last page', async () => {
+      vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([first])))
+      renderApp('/sets/s1')
+
+      await findRecordRows()
+
+      expect(screen.queryByRole('button', { name: 'Tải thêm' })).not.toBeInTheDocument()
+    })
+
+    it('keeps rows when loading more fails', async () => {
+      vi.mocked(listKnowledgeRecords)
+        .mockResolvedValueOnce(ok(aRecordPage([first], 'r1')))
+        .mockResolvedValueOnce(networkFailure())
+      renderApp('/sets/s1')
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Tải thêm' }))
+
+      expect(await screen.findByText(GENERIC_ERROR_MESSAGE)).toBeInTheDocument()
+      expect(await findRecordRows()).toHaveLength(1)
+      expect(screen.getByRole('button', { name: 'Tải thêm' })).toBeEnabled()
+    })
+
+    it('drops a late page after a reload', async () => {
+      let resolveMore: (value: unknown) => void = () => {}
+      const stockField = aField({ key: 'stock', label: 'Tồn kho', required: false })
+      vi.mocked(listKnowledgeFields)
+        .mockResolvedValueOnce(ok([nameField, priceField]))
+        .mockResolvedValueOnce(ok([nameField, priceField, stockField]))
+      vi.mocked(createKnowledgeField).mockResolvedValue(ok(stockField))
+      vi.mocked(listKnowledgeRecords).mockImplementation((options) => (options.query?.after
+        ? new Promise((resolve) => { resolveMore = resolve })
+        : Promise.resolve(ok(aRecordPage([first], 'r1')))) as never)
+      renderApp('/sets/s1')
+      await userEvent.click(await screen.findByRole('button', { name: 'Tải thêm' }))
+
+      await userEvent.click(screen.getByRole('button', { name: 'Thêm trường' }))
+      await userEvent.type(screen.getByRole('textbox', { name: 'Key' }), 'stock')
+      await userEvent.type(screen.getByRole('textbox', { name: 'Tên hiển thị' }), 'Tồn kho')
+      await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
+      await screen.findByRole('columnheader', { name: 'Tồn kho' })
+      await waitFor(() => expect(listKnowledgeRecords).toHaveBeenCalledTimes(3))
+      await act(async () => resolveMore(ok(aRecordPage([second]))))
+
+      expect(screen.queryByText('Phone Y')).not.toBeInTheDocument()
+      expect(await findRecordRows()).toHaveLength(1)
+    })
   })
 })
