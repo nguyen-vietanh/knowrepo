@@ -25,7 +25,7 @@ export type ApiError = {
     /**
      * Machine-readable error code.
      */
-    code: 'BAD_REQUEST' | 'VALIDATION_FAILED' | 'TEMPLATE_NOT_FOUND' | 'SET_NOT_FOUND' | 'FIELD_NOT_FOUND' | 'FIELD_KEY_TAKEN' | 'SET_HAS_RECORDS' | 'INTERNAL_ERROR';
+    code: 'BAD_REQUEST' | 'VALIDATION_FAILED' | 'TEMPLATE_NOT_FOUND' | 'SET_NOT_FOUND' | 'FIELD_NOT_FOUND' | 'FIELD_KEY_TAKEN' | 'SET_HAS_RECORDS' | 'RECORD_NOT_FOUND' | 'INTERNAL_ERROR';
     /**
      * English message for developers. Not meant to be shown to users.
      */
@@ -43,7 +43,7 @@ export type ErrorDetail = {
     /**
      * Machine-readable field error code.
      */
-    code: 'REQUIRED' | 'TOO_LONG' | 'INVALID_FORMAT';
+    code: 'REQUIRED' | 'TOO_LONG' | 'INVALID_FORMAT' | 'INVALID_TYPE' | 'UNKNOWN_FIELD';
     /**
      * Paths of the fields concerned.
      */
@@ -167,6 +167,64 @@ export type KnowledgeSetResponse = {
 };
 
 /**
+ * Values of a knowledge record.
+ */
+export type KnowledgeRecordRequest = {
+    /**
+     * Values keyed by field key, checked against the fields of the set.
+     */
+    values: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * A knowledge record.
+ */
+export type KnowledgeRecordResponse = {
+    /**
+     * Record id.
+     */
+    id: string;
+    /**
+     * Id of the set the record belongs to.
+     */
+    setId: string;
+    /**
+     * Values keyed by field key, in the order of the set's fields. Optional fields without a value are absent. Dates are `YYYY-MM-DD`.
+     */
+    values: {
+        [key: string]: unknown;
+    };
+    /**
+     * Embedding state.
+     */
+    embedding: RecordEmbeddingResponse;
+    /**
+     * When the record was created.
+     */
+    createdAt: string;
+    /**
+     * When the record was last updated.
+     */
+    updatedAt: string;
+};
+
+/**
+ * Embedding state of a knowledge record.
+ */
+export type RecordEmbeddingResponse = {
+    /**
+     * Embedding status.
+     */
+    status: 'PENDING' | 'PROCESSING' | 'DONE' | 'FAILED';
+    /**
+     * Why the last embedding failed; `null` unless the status is `FAILED`.
+     */
+    error: string | null;
+};
+
+/**
  * A field to add to the schema of a knowledge set.
  */
 export type KnowledgeFieldCreateRequest = {
@@ -203,6 +261,20 @@ export type PagedModelKnowledgeTemplateResponse = {
 export type PagedModelKnowledgeSetResponse = {
     content: Array<KnowledgeSetResponse>;
     page: PageMetadata;
+};
+
+/**
+ * One page of knowledge records, newest first.
+ */
+export type KnowledgeRecordPageResponse = {
+    /**
+     * Records of the page.
+     */
+    items: Array<KnowledgeRecordResponse>;
+    /**
+     * Pass as `after` to get the next page; `null` when there are no more records.
+     */
+    nextCursor: string | null;
 };
 
 export type DeleteKnowledgeTemplateData = {
@@ -489,6 +561,100 @@ export type UpdateKnowledgeSetResponses = {
 
 export type UpdateKnowledgeSetResponse = UpdateKnowledgeSetResponses[keyof UpdateKnowledgeSetResponses];
 
+export type DeleteKnowledgeRecordData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the record.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/knowledge-records/{id}';
+};
+
+export type DeleteKnowledgeRecordErrors = {
+    /**
+     * `RECORD_NOT_FOUND`: no record has this id.
+     */
+    404: ApiError;
+};
+
+export type DeleteKnowledgeRecordError = DeleteKnowledgeRecordErrors[keyof DeleteKnowledgeRecordErrors];
+
+export type DeleteKnowledgeRecordResponses = {
+    /**
+     * The record is deleted.
+     */
+    204: void;
+};
+
+export type DeleteKnowledgeRecordResponse = DeleteKnowledgeRecordResponses[keyof DeleteKnowledgeRecordResponses];
+
+export type GetKnowledgeRecordData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the record.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/knowledge-records/{id}';
+};
+
+export type GetKnowledgeRecordErrors = {
+    /**
+     * `RECORD_NOT_FOUND`: no record has this id.
+     */
+    404: ApiError;
+};
+
+export type GetKnowledgeRecordError = GetKnowledgeRecordErrors[keyof GetKnowledgeRecordErrors];
+
+export type GetKnowledgeRecordResponses = {
+    /**
+     * The record.
+     */
+    200: KnowledgeRecordResponse;
+};
+
+export type GetKnowledgeRecordResponse = GetKnowledgeRecordResponses[keyof GetKnowledgeRecordResponses];
+
+export type UpdateKnowledgeRecordData = {
+    body: KnowledgeRecordRequest;
+    path: {
+        /**
+         * Id of the record.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/knowledge-records/{id}';
+};
+
+export type UpdateKnowledgeRecordErrors = {
+    /**
+     * `VALIDATION_FAILED`: one or more fields are invalid, listed in `errors`. `BAD_REQUEST`: the body is missing or is not valid JSON.
+     */
+    400: ApiError;
+    /**
+     * `RECORD_NOT_FOUND`: no record has this id.
+     */
+    404: ApiError;
+};
+
+export type UpdateKnowledgeRecordError = UpdateKnowledgeRecordErrors[keyof UpdateKnowledgeRecordErrors];
+
+export type UpdateKnowledgeRecordResponses = {
+    /**
+     * The updated record.
+     */
+    200: KnowledgeRecordResponse;
+};
+
+export type UpdateKnowledgeRecordResponse = UpdateKnowledgeRecordResponses[keyof UpdateKnowledgeRecordResponses];
+
 export type SearchKnowledgeTemplatesData = {
     body?: never;
     path?: never;
@@ -640,6 +806,83 @@ export type CreateKnowledgeSetResponses = {
 };
 
 export type CreateKnowledgeSetResponse = CreateKnowledgeSetResponses[keyof CreateKnowledgeSetResponses];
+
+export type ListKnowledgeRecordsData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the set.
+         */
+        setId: string;
+    };
+    query?: {
+        /**
+         * `nextCursor` of the previous page; omit for the first page.
+         */
+        after?: string;
+        /**
+         * Number of records per page, 1–100.
+         */
+        size?: number;
+    };
+    url: '/api/knowledge-sets/{setId}/records';
+};
+
+export type ListKnowledgeRecordsErrors = {
+    /**
+     * `BAD_REQUEST`: `after` is not a valid id or `size` is outside 1–100.
+     */
+    400: ApiError;
+    /**
+     * `SET_NOT_FOUND`: no set has this id.
+     */
+    404: ApiError;
+};
+
+export type ListKnowledgeRecordsError = ListKnowledgeRecordsErrors[keyof ListKnowledgeRecordsErrors];
+
+export type ListKnowledgeRecordsResponses = {
+    /**
+     * One page of records.
+     */
+    200: KnowledgeRecordPageResponse;
+};
+
+export type ListKnowledgeRecordsResponse = ListKnowledgeRecordsResponses[keyof ListKnowledgeRecordsResponses];
+
+export type CreateKnowledgeRecordData = {
+    body: KnowledgeRecordRequest;
+    path: {
+        /**
+         * Id of the set.
+         */
+        setId: string;
+    };
+    query?: never;
+    url: '/api/knowledge-sets/{setId}/records';
+};
+
+export type CreateKnowledgeRecordErrors = {
+    /**
+     * `VALIDATION_FAILED`: one or more fields are invalid, listed in `errors`. `BAD_REQUEST`: the body is missing or is not valid JSON.
+     */
+    400: ApiError;
+    /**
+     * `SET_NOT_FOUND`: no set has this id.
+     */
+    404: ApiError;
+};
+
+export type CreateKnowledgeRecordError = CreateKnowledgeRecordErrors[keyof CreateKnowledgeRecordErrors];
+
+export type CreateKnowledgeRecordResponses = {
+    /**
+     * The created record.
+     */
+    201: KnowledgeRecordResponse;
+};
+
+export type CreateKnowledgeRecordResponse = CreateKnowledgeRecordResponses[keyof CreateKnowledgeRecordResponses];
 
 export type ListKnowledgeFieldsData = {
     body?: never;
