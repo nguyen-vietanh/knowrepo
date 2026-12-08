@@ -1,5 +1,7 @@
 package com.knowrepo.knowledgerecord;
 
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +21,7 @@ public class KnowledgeRecordService {
 
 	KnowledgeRecordRepository knowledgeRecordRepository;
 	KnowledgeSetService knowledgeSetService;
+	VectorStore vectorStore;
 
 	/**
 	 * @throws ApiException {@code RECORD_NOT_FOUND} if the record does not exist
@@ -39,6 +42,30 @@ public class KnowledgeRecordService {
 		knowledgeRecord.setSetId(setId);
 		knowledgeRecord.setValues(RecordValues.toStored(set.getFields(), request.values()));
 		return KnowledgeRecordResponse.from(this.knowledgeRecordRepository.save(knowledgeRecord), set.getFields());
+	}
+
+	/**
+	 * @throws ApiException {@code RECORD_NOT_FOUND} if the record does not exist
+	 * @throws com.knowrepo.error.ValuesValidationException if the values do not match the set's fields
+	 */
+	public KnowledgeRecordResponse update(String id, KnowledgeRecordRequest request) {
+		KnowledgeRecord knowledgeRecord = requireRecord(id);
+		KnowledgeSet set = this.knowledgeSetService.get(knowledgeRecord.getSetId());
+		knowledgeRecord.setValues(RecordValues.toStored(set.getFields(), request.values()));
+		knowledgeRecord.getEmbedding().setStatus(EmbeddingStatus.PENDING);
+		knowledgeRecord.getEmbedding().setError(null);
+		return KnowledgeRecordResponse.from(this.knowledgeRecordRepository.save(knowledgeRecord), set.getFields());
+	}
+
+	/**
+	 * Deletes the record's Qdrant points first, then the record.
+	 *
+	 * @throws ApiException {@code RECORD_NOT_FOUND} if the record does not exist
+	 */
+	public void delete(String id) {
+		requireRecord(id);
+		this.vectorStore.delete(new FilterExpressionBuilder().eq("recordId", id).build());
+		this.knowledgeRecordRepository.deleteById(id);
 	}
 
 	private KnowledgeRecord requireRecord(String id) {
