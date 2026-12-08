@@ -25,7 +25,7 @@ export type ApiError = {
     /**
      * Machine-readable error code.
      */
-    code: 'BAD_REQUEST' | 'VALIDATION_FAILED' | 'TEMPLATE_NOT_FOUND' | 'SET_NOT_FOUND' | 'FIELD_NOT_FOUND' | 'FIELD_KEY_TAKEN' | 'SET_HAS_RECORDS' | 'RECORD_NOT_FOUND' | 'INTERNAL_ERROR';
+    code: 'BAD_REQUEST' | 'VALIDATION_FAILED' | 'TEMPLATE_NOT_FOUND' | 'SET_NOT_FOUND' | 'FIELD_NOT_FOUND' | 'FIELD_KEY_TAKEN' | 'FIELD_IN_TEMPLATE' | 'SET_HAS_RECORDS' | 'RECORD_NOT_FOUND' | 'INTERNAL_ERROR';
     /**
      * English message for developers. Not meant to be shown to users.
      */
@@ -43,7 +43,7 @@ export type ErrorDetail = {
     /**
      * Machine-readable field error code.
      */
-    code: 'REQUIRED' | 'TOO_LONG' | 'INVALID_FORMAT' | 'INVALID_TYPE' | 'UNKNOWN_FIELD';
+    code: 'REQUIRED' | 'TOO_LONG' | 'INVALID_FORMAT' | 'INVALID_TYPE' | 'UNKNOWN_FIELD' | 'UNKNOWN_PLACEHOLDER';
     /**
      * Paths of the fields concerned.
      */
@@ -120,6 +120,26 @@ export type KnowledgeFieldResponse = {
      * Whether every record must have a value.
      */
     required: boolean;
+};
+
+/**
+ * New content template of a knowledge set.
+ */
+export type ContentTemplateRequest = {
+    /**
+     * Template text with `{{key}}` placeholders for field values.
+     */
+    contentTemplate: string;
+};
+
+/**
+ * Content template of a knowledge set.
+ */
+export type ContentTemplateResponse = {
+    /**
+     * Template text with `{{key}}` placeholders; `null` when the set has no template yet.
+     */
+    contentTemplate: string | null;
 };
 
 /**
@@ -384,7 +404,7 @@ export type DeleteKnowledgeFieldErrors = {
      */
     404: ApiError;
     /**
-     * `SET_HAS_RECORDS`: the set already has records.
+     * `FIELD_IN_TEMPLATE`: the content template of the set uses the field. `SET_HAS_RECORDS`: the set already has records.
      */
     409: ApiError;
 };
@@ -475,6 +495,70 @@ export type UpdateKnowledgeFieldResponses = {
 };
 
 export type UpdateKnowledgeFieldResponse = UpdateKnowledgeFieldResponses[keyof UpdateKnowledgeFieldResponses];
+
+export type GetContentTemplateData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the set.
+         */
+        setId: string;
+    };
+    query?: never;
+    url: '/api/knowledge-sets/{setId}/content-template';
+};
+
+export type GetContentTemplateErrors = {
+    /**
+     * `SET_NOT_FOUND`: no set has this id.
+     */
+    404: ApiError;
+};
+
+export type GetContentTemplateError = GetContentTemplateErrors[keyof GetContentTemplateErrors];
+
+export type GetContentTemplateResponses = {
+    /**
+     * The content template, `null` if the set has none yet.
+     */
+    200: ContentTemplateResponse;
+};
+
+export type GetContentTemplateResponse = GetContentTemplateResponses[keyof GetContentTemplateResponses];
+
+export type UpdateContentTemplateData = {
+    body: ContentTemplateRequest;
+    path: {
+        /**
+         * Id of the set.
+         */
+        setId: string;
+    };
+    query?: never;
+    url: '/api/knowledge-sets/{setId}/content-template';
+};
+
+export type UpdateContentTemplateErrors = {
+    /**
+     * `VALIDATION_FAILED`: one or more fields are invalid, listed in `errors`. `BAD_REQUEST`: the body is missing or is not valid JSON.
+     */
+    400: ApiError;
+    /**
+     * `SET_NOT_FOUND`: no set has this id.
+     */
+    404: ApiError;
+};
+
+export type UpdateContentTemplateError = UpdateContentTemplateErrors[keyof UpdateContentTemplateErrors];
+
+export type UpdateContentTemplateResponses = {
+    /**
+     * The saved content template.
+     */
+    200: ContentTemplateResponse;
+};
+
+export type UpdateContentTemplateResponse = UpdateContentTemplateResponses[keyof UpdateContentTemplateResponses];
 
 export type DeleteKnowledgeSetData = {
     body?: never;
