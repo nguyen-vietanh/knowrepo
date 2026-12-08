@@ -1,9 +1,10 @@
 import EditOutlined from '@mui/icons-material/EditOutlined'
 import { Alert, Box, Button, LinearProgress, Paper, Stack, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
-import { getContentTemplate, type KnowledgeFieldResponse } from '../api/generated'
+import { getContentTemplate, type ContentTemplateResponse, type KnowledgeFieldResponse } from '../api/generated'
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import type { Notice } from '../layout/NoticeSnackbar'
+import ContentTemplateFormDialog from './ContentTemplateFormDialog'
 
 type ContentTemplateSectionProps = {
   setId: string
@@ -26,11 +27,12 @@ function ContentTemplateText({ contentTemplate }: { contentTemplate: string | nu
   )
 }
 
-function ContentTemplateSection({ setId, onNotice, onSetNotFound }: ContentTemplateSectionProps) {
+function ContentTemplateSection({ setId, fields, onNotice, onSetNotFound }: ContentTemplateSectionProps) {
   const [contentTemplate, setContentTemplate] = useState<string | null>()
   const [loadedRequest, setLoadedRequest] = useState<string>()
   const [failed, setFailed] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
+  const [editing, setEditing] = useState(false)
 
   const request = JSON.stringify([setId, reloadCount])
   const loading = loadedRequest !== request
@@ -62,6 +64,17 @@ function ContentTemplateSection({ setId, onNotice, onSetNotFound }: ContentTempl
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the parent's callbacks are new on every render
   }, [setId, request])
 
+  function handleSaved(saved: ContentTemplateResponse) {
+    setEditing(false)
+    setContentTemplate(saved.contentTemplate)
+    onNotice({ severity: 'success', message: 'Đã lưu template nội dung.' })
+  }
+
+  function handleSetNotFound() {
+    setEditing(false)
+    onSetNotFound()
+  }
+
   return (
     <Stack spacing={2} sx={{ pt: 2 }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
@@ -70,6 +83,7 @@ function ContentTemplateSection({ setId, onNotice, onSetNotFound }: ContentTempl
           startIcon={<EditOutlined />}
           aria-label="Sửa template nội dung"
           disabled={loading || contentTemplate === undefined}
+          onClick={() => setEditing(true)}
         >
           Sửa
         </Button>
@@ -84,6 +98,16 @@ function ContentTemplateSection({ setId, onNotice, onSetNotFound }: ContentTempl
       )}
       <Box sx={{ height: 4 }}>{loading && <LinearProgress />}</Box>
       {contentTemplate !== undefined && <ContentTemplateText contentTemplate={contentTemplate} />}
+      {editing && contentTemplate !== undefined && (
+        <ContentTemplateFormDialog
+          setId={setId}
+          contentTemplate={contentTemplate}
+          fields={fields}
+          onClose={() => setEditing(false)}
+          onSaved={handleSaved}
+          onSetNotFound={handleSetNotFound}
+        />
+      )}
     </Stack>
   )
 }
