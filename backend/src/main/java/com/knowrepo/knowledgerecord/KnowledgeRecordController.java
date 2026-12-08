@@ -10,10 +10,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -24,6 +27,14 @@ import lombok.experimental.FieldDefaults;
 public class KnowledgeRecordController {
 
 	KnowledgeRecordService knowledgeRecordService;
+
+	@GetMapping("/api/knowledge-sets/{setId}/records")
+	KnowledgeRecordPageResponse list(
+		@PathVariable String setId,
+		@RequestParam(required = false) String after,
+		@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+		return this.knowledgeRecordService.list(setId, after, size);
+	}
 
 	@GetMapping("/api/knowledge-records/{id}")
 	KnowledgeRecordResponse get(@PathVariable String id) {

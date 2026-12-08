@@ -1,7 +1,11 @@
 package com.knowrepo.knowledgerecord;
 
+import java.util.List;
+
+import org.bson.types.ObjectId;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +26,26 @@ public class KnowledgeRecordService {
 	KnowledgeRecordRepository knowledgeRecordRepository;
 	KnowledgeSetService knowledgeSetService;
 	VectorStore vectorStore;
+
+	/**
+	 * Lists the records of a set newest first, starting after the record {@code after} when given.
+	 *
+	 * @throws ApiException {@code BAD_REQUEST} if {@code after} is not a valid id,
+	 * {@code SET_NOT_FOUND} if the set does not exist
+	 */
+	public KnowledgeRecordPageResponse list(String setId, String after, int size) {
+		if (after != null && !ObjectId.isValid(after)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.BAD_REQUEST, "Cursor after is not a valid id");
+		}
+		KnowledgeSet set = this.knowledgeSetService.get(setId);
+		List<KnowledgeRecord> found = findPage(setId, after, Limit.of(size + 1));
+		List<KnowledgeRecord> page = found.subList(0, Math.min(size, found.size()));
+		String nextCursor = found.size() > size ? page.getLast().getId() : null;
+		List<KnowledgeRecordResponse> items = page.stream()
+			.map(knowledgeRecord -> KnowledgeRecordResponse.from(knowledgeRecord, set.getFields()))
+			.toList();
+		return new KnowledgeRecordPageResponse(items, nextCursor);
+	}
 
 	/**
 	 * @throws ApiException {@code RECORD_NOT_FOUND} if the record does not exist
@@ -66,6 +90,13 @@ public class KnowledgeRecordService {
 		requireRecord(id);
 		this.vectorStore.delete(new FilterExpressionBuilder().eq("recordId", id).build());
 		this.knowledgeRecordRepository.deleteById(id);
+	}
+
+	private List<KnowledgeRecord> findPage(String setId, String after, Limit limit) {
+		if (after == null) {
+			return this.knowledgeRecordRepository.findBySetIdOrderByIdDesc(setId, limit);
+		}
+		return this.knowledgeRecordRepository.findBySetIdAndIdLessThanOrderByIdDesc(setId, after, limit);
 	}
 
 	private KnowledgeRecord requireRecord(String id) {
