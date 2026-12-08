@@ -14,6 +14,9 @@ import { renderApp } from '../testing/renderApp'
 
 vi.mock('../api/generated')
 
+// The set page loads the set, then its fields, then its records: slower than one request when the suite runs in parallel.
+const LOAD_TIMEOUT = { timeout: 5_000 }
+
 // Opening the MUI select is slow when the whole suite runs in parallel.
 const SLOW_TEST_TIMEOUT_MS = 15_000
 
@@ -27,13 +30,13 @@ const record = aRecord({ values: { name: 'A', price: 1.5, inStock: false, releas
 
 async function openAddDialog() {
   renderApp('/sets/s1')
-  await userEvent.click(await screen.findByRole('button', { name: 'Thêm bản ghi' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Thêm bản ghi' }, LOAD_TIMEOUT))
   return within(screen.getByRole('dialog'))
 }
 
 async function openEditDialog() {
   renderApp('/sets/s1')
-  await userEvent.click(await screen.findByRole('button', { name: 'Sửa bản ghi' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Sửa bản ghi' }, LOAD_TIMEOUT))
   return within(screen.getByRole('dialog'))
 }
 
