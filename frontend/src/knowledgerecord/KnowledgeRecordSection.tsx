@@ -103,10 +103,12 @@ function KnowledgeRecordSection({ setId, fields, onNotice, onSetNotFound }: Know
   const [loadedRequest, setLoadedRequest] = useState<string>()
   const [failed, setFailed] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
+  const [loadingMore, setLoadingMore] = useState(false)
 
   const request = JSON.stringify([setId, fields, reloadCount])
   const ready = fields !== undefined && fields.length > 0
   const loading = ready && loadedRequest !== request
+  const nextCursor = page?.nextCursor
 
   useEffect(() => {
     if (!ready) {
@@ -137,6 +139,21 @@ function KnowledgeRecordSection({ setId, fields, onNotice, onSetNotFound }: Know
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- request covers setId and fields; the parent's callbacks are new on every render
   }, [request])
 
+  async function loadMore(after: string) {
+    setLoadingMore(true)
+    const response = await listKnowledgeRecords({ path: { setId }, query: { after } })
+    setLoadingMore(false)
+    if (response.error !== undefined) {
+      console.error(response)
+      onNotice({ severity: 'error', message: GENERIC_ERROR_MESSAGE })
+      return
+    }
+    const more = response.data
+    setPage((current) => current?.request === request
+      ? { ...current, items: [...current.items, ...more.items], nextCursor: more.nextCursor }
+      : current)
+  }
+
   return (
     <Stack spacing={2} sx={{ pt: 2 }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
@@ -159,6 +176,11 @@ function KnowledgeRecordSection({ setId, fields, onNotice, onSetNotFound }: Know
           <Box sx={{ height: 4 }}>{loading && <LinearProgress />}</Box>
           {page?.items.length === 0 && <Typography color="text.secondary">Tập này chưa có bản ghi nào.</Typography>}
           {page && page.items.length > 0 && <KnowledgeRecordTable fields={fields} records={page.items} />}
+          {nextCursor && (
+            <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+              <Button loading={loadingMore} onClick={() => loadMore(nextCursor)}>Tải thêm</Button>
+            </Box>
+          )}
         </>
       )}
     </Stack>
