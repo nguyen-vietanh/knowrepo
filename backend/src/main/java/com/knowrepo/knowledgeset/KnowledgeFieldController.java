@@ -5,6 +5,7 @@ import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.CHANGE_TYPE_EXAMPL
 import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.CREATE_CONFLICT;
 import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.DELETE_CONFLICT;
 import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.DELETE_FIELD_EXAMPLE;
+import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.FIELD_IN_TEMPLATE_EXAMPLE;
 import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.FIELD_KEY_TAKEN_EXAMPLE;
 import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.FIELD_NOT_FOUND_EXAMPLE;
 import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.INVALID_KEY_EXAMPLE;
@@ -173,7 +174,7 @@ public class KnowledgeFieldController {
 	@Operation(
 		operationId = "deleteKnowledgeField",
 		summary = "Delete a field of a knowledge set",
-		description = "Only allowed while the set has no records.")
+		description = "Only allowed while the content template does not use the field and the set has no records.")
 	@ApiResponse(responseCode = "204", description = "The field is deleted.")
 	@ApiResponse(
 		responseCode = "404",
@@ -188,7 +189,9 @@ public class KnowledgeFieldController {
 		description = DELETE_CONFLICT,
 		content = @Content(
 			schema = @Schema(implementation = ApiError.class),
-			examples = @ExampleObject(name = "SET_HAS_RECORDS", value = DELETE_FIELD_EXAMPLE)))
+			examples = {
+				@ExampleObject(name = "FIELD_IN_TEMPLATE", value = FIELD_IN_TEMPLATE_EXAMPLE),
+				@ExampleObject(name = "SET_HAS_RECORDS", value = DELETE_FIELD_EXAMPLE) }))
 	@DeleteMapping("/{key}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void delete(
