@@ -28,6 +28,7 @@ class ApiDocsTest {
 	private static final String FIELD_PATH = "$.paths['/api/knowledge-sets/{setId}/fields/{key}']";
 	private static final String RECORDS_PATH = "$.paths['/api/knowledge-sets/{setId}/records']";
 	private static final String RECORD_PATH = "$.paths['/api/knowledge-records/{id}']";
+	private static final String CONTENT_TEMPLATE_PATH = "$.paths['/api/knowledge-sets/{setId}/content-template']";
 	private static final String EXAMPLE_CODES = ".responses['%s'].content['application/json'].examples.*.value.code";
 
 	@Autowired
@@ -75,7 +76,8 @@ class ApiDocsTest {
 			"listKnowledgeFields", "getKnowledgeField", "createKnowledgeField",
 			"updateKnowledgeField", "deleteKnowledgeField",
 			"listKnowledgeRecords", "getKnowledgeRecord", "createKnowledgeRecord",
-			"updateKnowledgeRecord", "deleteKnowledgeRecord");
+			"updateKnowledgeRecord", "deleteKnowledgeRecord",
+			"getContentTemplate", "updateContentTemplate");
 	}
 
 	@Test
@@ -255,10 +257,45 @@ class ApiDocsTest {
 	void fieldConflictExamples() {
 		spec().extractingPath(FIELDS_PATH + ".post" + EXAMPLE_CODES.formatted("409")).asArray()
 			.containsExactlyInAnyOrder("FIELD_KEY_TAKEN", "SET_HAS_RECORDS");
-		for (String method : new String[] { "put", "delete" }) {
-			spec().extractingPath(FIELD_PATH + "." + method + EXAMPLE_CODES.formatted("409")).asArray()
-				.containsExactly("SET_HAS_RECORDS");
+		spec().extractingPath(FIELD_PATH + ".put" + EXAMPLE_CODES.formatted("409")).asArray()
+			.containsExactly("SET_HAS_RECORDS");
+		spec().extractingPath(FIELD_PATH + ".delete" + EXAMPLE_CODES.formatted("409")).asArray()
+			.containsExactlyInAnyOrder("SET_HAS_RECORDS", "FIELD_IN_TEMPLATE");
+	}
+
+	@Test
+	void contentTemplateResponsesAreDocumented() {
+		spec().extractingPath(CONTENT_TEMPLATE_PATH + ".get.responses").asMap().containsOnlyKeys("200", "404");
+		spec().extractingPath(CONTENT_TEMPLATE_PATH + ".put.responses").asMap().containsOnlyKeys("200", "400", "404");
+	}
+
+	@Test
+	void contentTemplateErrorExamplesShowTheirCodes() {
+		for (String method : new String[] { "get", "put" }) {
+			spec().extractingPath(CONTENT_TEMPLATE_PATH + "." + method + EXAMPLE_CODES.formatted("404")).asArray()
+				.containsExactly("SET_NOT_FOUND");
 		}
+		spec().extractingPath(CONTENT_TEMPLATE_PATH + ".put" + EXAMPLE_CODES.formatted("400")).asArray()
+			.containsExactlyInAnyOrder("VALIDATION_FAILED", "BAD_REQUEST");
+		spec().extractingPath(CONTENT_TEMPLATE_PATH
+			+ ".put.responses['400'].content['application/json'].examples.VALIDATION_FAILED.value.errors[*].code")
+			.asArray().contains("UNKNOWN_PLACEHOLDER");
+	}
+
+	@Test
+	void contentTemplateSchemas() {
+		String schemas = "$.components.schemas";
+
+		spec().extractingPath(schemas + ".ContentTemplateResponse.required").asArray()
+			.containsExactly("contentTemplate");
+		spec().extractingPath(schemas + ".ContentTemplateRequest.required").asArray().contains("contentTemplate");
+		spec().extractingPath(schemas + ".ContentTemplateRequest.properties.contentTemplate.maxLength")
+			.isEqualTo(10000);
+	}
+
+	@Test
+	void contentTemplateUpdateDescriptionExplainsRules() {
+		spec().extractingPath(CONTENT_TEMPLATE_PATH + ".put.description").asString().contains("{{", "PENDING");
 	}
 
 	@Test
