@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -123,6 +124,54 @@ class ContentTemplateApiTest {
 	void invalidBodyIsCheckedBeforeSet() {
 		assertThat(put(MISSING_SET_ID, "{\"contentTemplate\":\"\"}")).hasStatus(400)
 			.bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+	}
+
+	@Test
+	void knownPlaceholdersAreAccepted() {
+		assertThat(put(setId, templateBody("Sản phẩm {{name}} giá {{price}}"))).hasStatus(200);
+	}
+
+	@Test
+	void unknownPlaceholderIsRejected() {
+		assertThat(put(setId, templateBody("{{nmae}}"))).hasStatus(400).bodyJson().isStrictlyEqualTo("""
+			{"code":"VALIDATION_FAILED","message":"Request body has 1 invalid field(s)","errors":[
+			{"code":"UNKNOWN_PLACEHOLDER","fields":["contentTemplate"],"params":{"placeholder":"nmae"}}]}""");
+	}
+
+	@Test
+	void spacedAndOtherCasePlaceholdersAreRejected() {
+		assertThat(put(setId, templateBody("{{ name }} {{Name}}"))).hasStatus(400).bodyJson()
+			.extractingPath("$.errors").isEqualTo(List.of(unknownPlaceholder(" name "), unknownPlaceholder("Name")));
+	}
+
+	@Test
+	void repeatedUnknownPlaceholderIsReportedOnce() {
+		assertThat(put(setId, templateBody("{{x}} {{x}} {{y}}"))).hasStatus(400).bodyJson()
+			.extractingPath("$.errors").isEqualTo(List.of(unknownPlaceholder("x"), unknownPlaceholder("y")));
+	}
+
+	@Test
+	void singleBracesAreText() {
+		assertThat(put(setId, templateBody("{name} {{name"))).hasStatus(200);
+	}
+
+	@Test
+	void rejectedTemplateIsNotStored() {
+		put(setId, templateBody("{{name}}"));
+
+		assertThat(put(setId, templateBody("{{nmae}}"))).hasStatus(400);
+		assertThat(get(setId)).bodyJson().extractingPath("$.contentTemplate").isEqualTo("{{name}}");
+	}
+
+	@Test
+	void missingSetIsCheckedBeforePlaceholders() {
+		assertThat(put(MISSING_SET_ID, templateBody("{{nmae}}"))).hasStatus(404)
+			.bodyJson().extractingPath("$.code").isEqualTo("SET_NOT_FOUND");
+	}
+
+	private Map<String, Object> unknownPlaceholder(String placeholder) {
+		return Map.of("code", "UNKNOWN_PLACEHOLDER", "fields", List.of("contentTemplate"),
+			"params", Map.of("placeholder", placeholder));
 	}
 
 	private String templateBody(String contentTemplate) {
