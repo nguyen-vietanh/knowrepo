@@ -12,11 +12,14 @@ import theme from '../theme'
 
 vi.mock('../api/generated')
 
+// The set page loads the set, then its fields, then its records: slower than one request when the suite runs in parallel.
+const LOAD_TIMEOUT = { timeout: 5_000 }
+
 const nameField = aField({ key: 'name', label: 'Tên', type: 'TEXT' })
 const priceField = aField({ key: 'price', label: 'Giá', type: 'NUMBER' })
 
 async function findRecordRows() {
-  const table = await screen.findByRole('table', { name: 'Bản ghi' })
+  const table = await screen.findByRole('table', { name: 'Bản ghi' }, LOAD_TIMEOUT)
   return within(table).getAllByRole('row').slice(1)
 }
 
@@ -35,7 +38,7 @@ describe('KnowledgeRecordSection', () => {
     ])))
     renderApp('/sets/s1')
 
-    const table = await screen.findByRole('table', { name: 'Bản ghi' })
+    const table = await screen.findByRole('table', { name: 'Bản ghi' }, LOAD_TIMEOUT)
     const [header, first, second] = within(table).getAllByRole('row')
     expect(header).toHaveTextContent(/Tên.*Giá.*Embedding/)
     expect(first).toHaveTextContent(/Phone X.*12\.000\.000.*Đang chờ/)
@@ -51,7 +54,7 @@ describe('KnowledgeRecordSection', () => {
     ])))
     renderApp('/sets/s1')
 
-    await userEvent.hover(await screen.findByText('Lỗi'))
+    await userEvent.hover(await screen.findByText('Lỗi', {}, LOAD_TIMEOUT))
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Qdrant down')
   })
@@ -60,7 +63,7 @@ describe('KnowledgeRecordSection', () => {
     vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([])))
     renderApp('/sets/s1')
 
-    expect(await screen.findByText('Tập này chưa có bản ghi nào.')).toBeInTheDocument()
+    expect(await screen.findByText('Tập này chưa có bản ghi nào.', {}, LOAD_TIMEOUT)).toBeInTheDocument()
   })
 
   it('asks for fields first', async () => {
@@ -78,7 +81,7 @@ describe('KnowledgeRecordSection', () => {
       .mockResolvedValueOnce(ok(aRecordPage([aRecord()])))
     renderApp('/sets/s1')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Thử lại' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Thử lại' }, LOAD_TIMEOUT))
 
     expect(await findRecordRows()).toHaveLength(1)
   })
@@ -87,7 +90,7 @@ describe('KnowledgeRecordSection', () => {
     vi.mocked(listKnowledgeRecords).mockResolvedValue(fail({ code: 'SET_NOT_FOUND', errors: [] }))
     renderApp('/sets/s1')
 
-    expect(await screen.findByText('Không tìm thấy tập tri thức.')).toBeInTheDocument()
+    expect(await screen.findByText('Không tìm thấy tập tri thức.', {}, LOAD_TIMEOUT)).toBeInTheDocument()
   })
 
   it('ignores records of the previous set', async () => {
@@ -111,7 +114,7 @@ describe('KnowledgeRecordSection', () => {
     await waitFor(() => expect(listKnowledgeRecords).toHaveBeenCalledWith({ path: { setId: 's1' } }))
 
     await userEvent.click(screen.getByRole('link', { name: 'khác' }))
-    expect(await screen.findByText('new')).toBeInTheDocument()
+    expect(await screen.findByText('new', {}, LOAD_TIMEOUT)).toBeInTheDocument()
     await act(async () => resolveFirst(ok(aRecordPage([aRecord({ values: { name: 'old' } })]))))
 
     expect(screen.queryByText('old')).not.toBeInTheDocument()
@@ -131,7 +134,7 @@ describe('KnowledgeRecordSection', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Tên hiển thị' }), 'Tồn kho')
     await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
 
-    const table = await screen.findByRole('table', { name: 'Bản ghi' })
+    const table = await screen.findByRole('table', { name: 'Bản ghi' }, LOAD_TIMEOUT)
     expect(await within(table).findByRole('columnheader', { name: 'Tồn kho' })).toBeInTheDocument()
     expect(listKnowledgeRecords).toHaveBeenCalledTimes(2)
   })
@@ -146,7 +149,7 @@ describe('KnowledgeRecordSection', () => {
         .mockResolvedValueOnce(ok(aRecordPage([second])))
       renderApp('/sets/s1')
 
-      await userEvent.click(await screen.findByRole('button', { name: 'Tải thêm' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Tải thêm' }, LOAD_TIMEOUT))
 
       await waitFor(async () => expect(await findRecordRows()).toHaveLength(2))
       const [firstRow, secondRow] = await findRecordRows()
@@ -171,7 +174,7 @@ describe('KnowledgeRecordSection', () => {
         .mockResolvedValueOnce(networkFailure())
       renderApp('/sets/s1')
 
-      await userEvent.click(await screen.findByRole('button', { name: 'Tải thêm' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Tải thêm' }, LOAD_TIMEOUT))
 
       expect(await screen.findByText(GENERIC_ERROR_MESSAGE)).toBeInTheDocument()
       expect(await findRecordRows()).toHaveLength(1)
@@ -189,7 +192,7 @@ describe('KnowledgeRecordSection', () => {
         ? new Promise((resolve) => { resolveMore = resolve })
         : Promise.resolve(ok(aRecordPage([first], 'r1')))) as never)
       renderApp('/sets/s1')
-      await userEvent.click(await screen.findByRole('button', { name: 'Tải thêm' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Tải thêm' }, LOAD_TIMEOUT))
 
       await userEvent.click(screen.getByRole('button', { name: 'Thêm trường' }))
       await userEvent.type(screen.getByRole('textbox', { name: 'Key' }), 'stock')

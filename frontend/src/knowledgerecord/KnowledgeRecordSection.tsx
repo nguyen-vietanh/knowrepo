@@ -28,6 +28,7 @@ import {
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import type { Notice } from '../layout/NoticeSnackbar'
 import { EMBEDDING_STATUS_LABELS } from './embeddingStatusLabels'
+import KnowledgeRecordDeleteDialog from './KnowledgeRecordDeleteDialog'
 import KnowledgeRecordFormDialog from './KnowledgeRecordFormDialog'
 import { formatRecordValue } from './recordValues'
 
@@ -48,6 +49,7 @@ type KnowledgeRecordTableProps = {
   fields: KnowledgeFieldResponse[]
   records: KnowledgeRecordResponse[]
   onEdit: (record: KnowledgeRecordResponse) => void
+  onDelete: (record: KnowledgeRecordResponse) => void
 }
 
 const EMBEDDING_STATUS_COLORS: Partial<Record<RecordEmbeddingResponse['status'], 'success' | 'error'>> = {
@@ -72,7 +74,7 @@ function RecordValueCell({ field, value }: { field: KnowledgeFieldResponse; valu
   return <TableCell sx={{ whiteSpace: 'nowrap' }}>{text}</TableCell>
 }
 
-function KnowledgeRecordTable({ fields, records, onEdit }: KnowledgeRecordTableProps) {
+function KnowledgeRecordTable({ fields, records, onEdit, onDelete }: KnowledgeRecordTableProps) {
   return (
     <TableContainer>
       <Table aria-label="Bản ghi">
@@ -90,7 +92,7 @@ function KnowledgeRecordTable({ fields, records, onEdit }: KnowledgeRecordTableP
               <TableCell><EmbeddingChip embedding={record.embedding} /></TableCell>
               <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 0 }}>
                 <IconButton aria-label="Sửa bản ghi" onClick={() => onEdit(record)}><EditOutlined /></IconButton>
-                <IconButton aria-label="Xoá bản ghi"><DeleteOutlined /></IconButton>
+                <IconButton aria-label="Xoá bản ghi" onClick={() => onDelete(record)}><DeleteOutlined /></IconButton>
               </TableCell>
             </TableRow>
           ))}
@@ -108,6 +110,7 @@ function KnowledgeRecordSection({ setId, fields, onNotice, onSetNotFound }: Know
   const [loadingMore, setLoadingMore] = useState(false)
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<KnowledgeRecordResponse>()
+  const [deleting, setDeleting] = useState<KnowledgeRecordResponse>()
 
   const request = JSON.stringify([setId, fields, reloadCount])
   const ready = fields !== undefined && fields.length > 0
@@ -180,6 +183,12 @@ function KnowledgeRecordSection({ setId, fields, onNotice, onSetNotFound }: Know
     reload()
   }
 
+  function handleDeleted() {
+    setDeleting(undefined)
+    onNotice({ severity: 'success', message: 'Đã xoá bản ghi.' })
+    reload()
+  }
+
   function handleSetNotFound() {
     closeDialogs()
     onSetNotFound()
@@ -211,7 +220,7 @@ function KnowledgeRecordSection({ setId, fields, onNotice, onSetNotFound }: Know
           <Box sx={{ height: 4 }}>{loading && <LinearProgress />}</Box>
           {page?.items.length === 0 && <Typography color="text.secondary">Tập này chưa có bản ghi nào.</Typography>}
           {page && page.items.length > 0 && (
-            <KnowledgeRecordTable fields={fields} records={page.items} onEdit={setEditing} />
+            <KnowledgeRecordTable fields={fields} records={page.items} onEdit={setEditing} onDelete={setDeleting} />
           )}
           {nextCursor && (
             <Box sx={{ display: 'flex', justifyContent: 'center' }}>
@@ -229,6 +238,13 @@ function KnowledgeRecordSection({ setId, fields, onNotice, onSetNotFound }: Know
           onSaved={handleSaved}
           onRecordNotFound={handleRecordNotFound}
           onSetNotFound={handleSetNotFound}
+        />
+      )}
+      {deleting && (
+        <KnowledgeRecordDeleteDialog
+          record={deleting}
+          onClose={() => setDeleting(undefined)}
+          onDeleted={handleDeleted}
         />
       )}
     </Stack>
