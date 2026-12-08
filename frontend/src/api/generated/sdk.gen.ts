@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateKnowledgeFieldData, CreateKnowledgeFieldErrors, CreateKnowledgeFieldResponses, CreateKnowledgeSetData, CreateKnowledgeSetErrors, CreateKnowledgeSetResponses, CreateKnowledgeTemplateData, CreateKnowledgeTemplateErrors, CreateKnowledgeTemplateResponses, DeleteKnowledgeFieldData, DeleteKnowledgeFieldErrors, DeleteKnowledgeFieldResponses, DeleteKnowledgeSetData, DeleteKnowledgeSetErrors, DeleteKnowledgeSetResponses, DeleteKnowledgeTemplateData, DeleteKnowledgeTemplateErrors, DeleteKnowledgeTemplateResponses, GetKnowledgeFieldData, GetKnowledgeFieldErrors, GetKnowledgeFieldResponses, GetKnowledgeSetData, GetKnowledgeSetErrors, GetKnowledgeSetResponses, GetKnowledgeTemplateData, GetKnowledgeTemplateErrors, GetKnowledgeTemplateResponses, ListKnowledgeFieldsData, ListKnowledgeFieldsErrors, ListKnowledgeFieldsResponses, SearchKnowledgeSetsData, SearchKnowledgeSetsErrors, SearchKnowledgeSetsResponses, SearchKnowledgeTemplatesData, SearchKnowledgeTemplatesErrors, SearchKnowledgeTemplatesResponses, UpdateKnowledgeFieldData, UpdateKnowledgeFieldErrors, UpdateKnowledgeFieldResponses, UpdateKnowledgeSetData, UpdateKnowledgeSetErrors, UpdateKnowledgeSetResponses, UpdateKnowledgeTemplateData, UpdateKnowledgeTemplateErrors, UpdateKnowledgeTemplateResponses } from './types.gen';
+import type { CreateKnowledgeFieldData, CreateKnowledgeFieldErrors, CreateKnowledgeFieldResponses, CreateKnowledgeRecordData, CreateKnowledgeRecordErrors, CreateKnowledgeRecordResponses, CreateKnowledgeSetData, CreateKnowledgeSetErrors, CreateKnowledgeSetResponses, CreateKnowledgeTemplateData, CreateKnowledgeTemplateErrors, CreateKnowledgeTemplateResponses, DeleteKnowledgeFieldData, DeleteKnowledgeFieldErrors, DeleteKnowledgeFieldResponses, DeleteKnowledgeRecordData, DeleteKnowledgeRecordErrors, DeleteKnowledgeRecordResponses, DeleteKnowledgeSetData, DeleteKnowledgeSetErrors, DeleteKnowledgeSetResponses, DeleteKnowledgeTemplateData, DeleteKnowledgeTemplateErrors, DeleteKnowledgeTemplateResponses, GetKnowledgeFieldData, GetKnowledgeFieldErrors, GetKnowledgeFieldResponses, GetKnowledgeRecordData, GetKnowledgeRecordErrors, GetKnowledgeRecordResponses, GetKnowledgeSetData, GetKnowledgeSetErrors, GetKnowledgeSetResponses, GetKnowledgeTemplateData, GetKnowledgeTemplateErrors, GetKnowledgeTemplateResponses, ListKnowledgeFieldsData, ListKnowledgeFieldsErrors, ListKnowledgeFieldsResponses, ListKnowledgeRecordsData, ListKnowledgeRecordsErrors, ListKnowledgeRecordsResponses, SearchKnowledgeSetsData, SearchKnowledgeSetsErrors, SearchKnowledgeSetsResponses, SearchKnowledgeTemplatesData, SearchKnowledgeTemplatesErrors, SearchKnowledgeTemplatesResponses, UpdateKnowledgeFieldData, UpdateKnowledgeFieldErrors, UpdateKnowledgeFieldResponses, UpdateKnowledgeRecordData, UpdateKnowledgeRecordErrors, UpdateKnowledgeRecordResponses, UpdateKnowledgeSetData, UpdateKnowledgeSetErrors, UpdateKnowledgeSetResponses, UpdateKnowledgeTemplateData, UpdateKnowledgeTemplateErrors, UpdateKnowledgeTemplateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -110,6 +110,37 @@ export const updateKnowledgeSet = <ThrowOnError extends boolean = false>(options
 });
 
 /**
+ * Delete a knowledge record
+ *
+ * Also deletes the record's embedded chunks.
+ */
+export const deleteKnowledgeRecord = <ThrowOnError extends boolean = false>(options: Options<DeleteKnowledgeRecordData, ThrowOnError>): RequestResult<DeleteKnowledgeRecordResponses, DeleteKnowledgeRecordErrors, ThrowOnError> => (options.client ?? client).delete<DeleteKnowledgeRecordResponses, DeleteKnowledgeRecordErrors, ThrowOnError>({ url: '/api/knowledge-records/{id}', ...options });
+
+/**
+ * Get a knowledge record
+ */
+export const getKnowledgeRecord = <ThrowOnError extends boolean = false>(options: Options<GetKnowledgeRecordData, ThrowOnError>): RequestResult<GetKnowledgeRecordResponses, GetKnowledgeRecordErrors, ThrowOnError> => (options.client ?? client).get<GetKnowledgeRecordResponses, GetKnowledgeRecordErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-records/{id}',
+    ...options
+});
+
+/**
+ * Update a knowledge record
+ *
+ * Replaces all values: fields not sent are removed. The embedding status goes back to `PENDING`. `values` is checked against the fields of the set; every invalid value is reported in `errors` with the path `values.<key>`: `REQUIRED` (a required field is missing, `null` or a blank text), `INVALID_TYPE` (wrong JSON kind, `params.type` is the field type), `INVALID_FORMAT` (a `DATE` that is not a real day written `YYYY-MM-DD`), `TOO_LONG` (a `TEXT` over 10000 characters) and `UNKNOWN_FIELD` (a key that is not a field of the set). Optional fields sent as `null` are not stored.
+ */
+export const updateKnowledgeRecord = <ThrowOnError extends boolean = false>(options: Options<UpdateKnowledgeRecordData, ThrowOnError>): RequestResult<UpdateKnowledgeRecordResponses, UpdateKnowledgeRecordErrors, ThrowOnError> => (options.client ?? client).put<UpdateKnowledgeRecordResponses, UpdateKnowledgeRecordErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-records/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Search knowledge templates
  *
  * Lists templates page by page. `q` matches part of the name, ignoring case and Vietnamese accents. Sorting is only allowed by `updatedAt` (`asc` or `desc`). Defaults: `size=20`, `sort=updatedAt,desc`. `size` is capped at 100.
@@ -152,6 +183,32 @@ export const searchKnowledgeSets = <ThrowOnError extends boolean = false>(option
 export const createKnowledgeSet = <ThrowOnError extends boolean = false>(options: Options<CreateKnowledgeSetData, ThrowOnError>): RequestResult<CreateKnowledgeSetResponses, CreateKnowledgeSetErrors, ThrowOnError> => (options.client ?? client).post<CreateKnowledgeSetResponses, CreateKnowledgeSetErrors, ThrowOnError>({
     responseType: 'json',
     url: '/api/knowledge-templates/{templateId}/knowledge-sets',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List the records of a knowledge set
+ *
+ * Returns records newest first, `size` at a time (default 20, at most 100). To load more, pass the `nextCursor` of the last page as `after`; `nextCursor` is `null` when there are no more records.
+ */
+export const listKnowledgeRecords = <ThrowOnError extends boolean = false>(options: Options<ListKnowledgeRecordsData, ThrowOnError>): RequestResult<ListKnowledgeRecordsResponses, ListKnowledgeRecordsErrors, ThrowOnError> => (options.client ?? client).get<ListKnowledgeRecordsResponses, ListKnowledgeRecordsErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-sets/{setId}/records',
+    ...options
+});
+
+/**
+ * Add a record to a knowledge set
+ *
+ * The record is saved with embedding status `PENDING`. `values` is checked against the fields of the set; every invalid value is reported in `errors` with the path `values.<key>`: `REQUIRED` (a required field is missing, `null` or a blank text), `INVALID_TYPE` (wrong JSON kind, `params.type` is the field type), `INVALID_FORMAT` (a `DATE` that is not a real day written `YYYY-MM-DD`), `TOO_LONG` (a `TEXT` over 10000 characters) and `UNKNOWN_FIELD` (a key that is not a field of the set). Optional fields sent as `null` are not stored.
+ */
+export const createKnowledgeRecord = <ThrowOnError extends boolean = false>(options: Options<CreateKnowledgeRecordData, ThrowOnError>): RequestResult<CreateKnowledgeRecordResponses, CreateKnowledgeRecordErrors, ThrowOnError> => (options.client ?? client).post<CreateKnowledgeRecordResponses, CreateKnowledgeRecordErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-sets/{setId}/records',
     ...options,
     headers: {
         'Content-Type': 'application/json',
