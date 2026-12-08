@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   deleteKnowledgeSet,
+  getContentTemplate,
   getKnowledgeSet,
   getKnowledgeTemplate,
   listKnowledgeFields,
@@ -18,6 +19,7 @@ vi.mock('../api/generated')
 describe('KnowledgeSetDetailPage', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(getContentTemplate).mockResolvedValue(ok({ contentTemplate: null }))
     vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([])))
     vi.mocked(getKnowledgeSet).mockResolvedValue(ok(aSet()))
     vi.mocked(getKnowledgeTemplate).mockResolvedValue(ok(aTemplate()))

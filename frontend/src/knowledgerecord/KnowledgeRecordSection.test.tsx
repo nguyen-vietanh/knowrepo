@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
-import { createKnowledgeField, getKnowledgeSet, listKnowledgeFields, listKnowledgeRecords } from '../api/generated'
+import { createKnowledgeField, getContentTemplate, getKnowledgeSet, listKnowledgeFields, listKnowledgeRecords } from '../api/generated'
 import KnowledgeSetDetailPage from '../knowledgeset/KnowledgeSetDetailPage'
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import { aField, aRecord, aRecordPage, aSet, fail, networkFailure, ok } from '../testing/apiResults'
@@ -26,6 +26,7 @@ async function findRecordRows() {
 describe('KnowledgeRecordSection', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(getContentTemplate).mockResolvedValue(ok({ contentTemplate: null }))
     vi.mocked(getKnowledgeSet).mockResolvedValue(ok(aSet()))
     vi.mocked(listKnowledgeFields).mockResolvedValue(ok([nameField, priceField]))
     vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([aRecord()])))
