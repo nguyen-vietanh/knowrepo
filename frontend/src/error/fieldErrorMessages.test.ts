@@ -52,4 +52,22 @@ describe('toFieldErrors', () => {
 
     expect(errors.fields.name).toBe('Không được để trống. Tối đa 100 ký tự.')
   })
+
+  it('names the unknown placeholder', () => {
+    const errors = toFieldErrors(
+      [{ code: 'UNKNOWN_PLACEHOLDER', fields: ['contentTemplate'], params: { placeholder: 'colour' } }],
+      ['contentTemplate'],
+    )
+
+    expect(errors.fields.contentTemplate).toBe('Không có trường với key “colour”.')
+  })
+
+  it('keeps the spaces of an unknown placeholder', () => {
+    const errors = toFieldErrors(
+      [{ code: 'UNKNOWN_PLACEHOLDER', fields: ['contentTemplate'], params: { placeholder: ' name ' } }],
+      ['contentTemplate'],
+    )
+
+    expect(errors.fields.contentTemplate).toBe('Không có trường với key “ name ”.')
+  })
 })

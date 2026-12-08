@@ -12,6 +12,8 @@ function messageOf(detail: ErrorDetail): string {
       return `Tối đa ${detail.params.max} ký tự.`
     case 'INVALID_FORMAT':
       return 'Chỉ gồm chữ cái không dấu, chữ số và dấu _, không bắt đầu bằng chữ số.'
+    case 'UNKNOWN_PLACEHOLDER':
+      return `Không có trường với key “${detail.params.placeholder}”.`
     default:
       return 'Giá trị không hợp lệ.'
   }
