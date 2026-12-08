@@ -110,6 +110,19 @@ class KnowledgeRecordRepositoryTest {
 	}
 
 	@Test
+	void markAllPendingBySetIdClearsError() {
+		KnowledgeRecord failed = recordIn(SET_A, EmbeddingStatus.FAILED);
+		failed.getEmbedding().setError("boom");
+		String id = repository.save(failed).getId();
+
+		repository.markAllPendingBySetId(SET_A);
+
+		RecordEmbedding embedding = repository.findById(id).orElseThrow().getEmbedding();
+		assertThat(embedding.getStatus()).isEqualTo(EmbeddingStatus.PENDING);
+		assertThat(embedding.getError()).isNull();
+	}
+
+	@Test
 	void deleteBySetIdKeepsOtherSets() {
 		repository.save(recordIn(SET_A));
 		repository.save(recordIn(SET_B));
