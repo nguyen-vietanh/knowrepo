@@ -32,6 +32,12 @@ public class ApiErrorHandler extends ResponseEntityExceptionHandler {
 			.body(ApiError.withoutDetails(exception.getCode(), exception.getMessage()));
 	}
 
+	@ExceptionHandler(ValuesValidationException.class)
+	ResponseEntity<ApiError> handleValuesValidation(ValuesValidationException exception) {
+		return ResponseEntity.badRequest()
+			.body(new ApiError(ErrorCode.VALIDATION_FAILED, exception.getMessage(), exception.getDetails()));
+	}
+
 	@ExceptionHandler(Exception.class)
 	ResponseEntity<ApiError> handleUnexpected(Exception exception) {
 		log.error("Unexpected server error", exception);
