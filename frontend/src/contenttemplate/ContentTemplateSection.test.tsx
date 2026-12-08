@@ -1,9 +1,15 @@
 import { ThemeProvider } from '@mui/material/styles'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
-import { getContentTemplate, getKnowledgeSet, listKnowledgeFields, listKnowledgeRecords } from '../api/generated'
+import {
+  getContentTemplate,
+  getKnowledgeSet,
+  listKnowledgeFields,
+  listKnowledgeRecords,
+  updateContentTemplate,
+} from '../api/generated'
 import KnowledgeSetDetailPage from '../knowledgeset/KnowledgeSetDetailPage'
 import { aField, aRecordPage, aSet, fail, networkFailure, ok } from '../testing/apiResults'
 import { renderApp } from '../testing/renderApp'
@@ -64,6 +70,34 @@ describe('ContentTemplateSection', () => {
     vi.mocked(getContentTemplate).mockResolvedValue(fail({ code: 'SET_NOT_FOUND', errors: [] }))
 
     renderApp('/sets/s1')
+
+    expect(await screen.findByText('Không tìm thấy tập tri thức.')).toBeInTheDocument()
+  })
+
+  it('saves the template', async () => {
+    vi.mocked(updateContentTemplate).mockResolvedValue(ok({ contentTemplate: 'Mới {{name}}' }))
+    renderApp('/sets/s1')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sửa template nội dung' }))
+    const box = within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Template' })
+    expect(box).toHaveValue(TEMPLATE)
+    await userEvent.clear(box)
+    await userEvent.click(box)
+    await userEvent.paste('Mới {{name}}')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByText('Mới {{name}}')).toBeInTheDocument()
+    expect(await screen.findByText('Đã lưu template nội dung.')).toBeInTheDocument()
+    expect(getContentTemplate).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the set not found state when saving to a gone set', async () => {
+    vi.mocked(updateContentTemplate).mockResolvedValue(fail({ code: 'SET_NOT_FOUND', errors: [] }))
+    renderApp('/sets/s1')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sửa template nội dung' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }))
 
     expect(await screen.findByText('Không tìm thấy tập tri thức.')).toBeInTheDocument()
   })
