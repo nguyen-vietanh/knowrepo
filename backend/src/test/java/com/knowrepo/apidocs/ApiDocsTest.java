@@ -26,6 +26,8 @@ class ApiDocsTest {
 	private static final String SET_PATH = "$.paths['/api/knowledge-sets/{id}']";
 	private static final String FIELDS_PATH = "$.paths['/api/knowledge-sets/{setId}/fields']";
 	private static final String FIELD_PATH = "$.paths['/api/knowledge-sets/{setId}/fields/{key}']";
+	private static final String RECORDS_PATH = "$.paths['/api/knowledge-sets/{setId}/records']";
+	private static final String RECORD_PATH = "$.paths['/api/knowledge-records/{id}']";
 	private static final String EXAMPLE_CODES = ".responses['%s'].content['application/json'].examples.*.value.code";
 
 	@Autowired
@@ -71,7 +73,9 @@ class ApiDocsTest {
 			"searchKnowledgeSets", "createKnowledgeSet", "getKnowledgeSet",
 			"updateKnowledgeSet", "deleteKnowledgeSet",
 			"listKnowledgeFields", "getKnowledgeField", "createKnowledgeField",
-			"updateKnowledgeField", "deleteKnowledgeField");
+			"updateKnowledgeField", "deleteKnowledgeField",
+			"listKnowledgeRecords", "getKnowledgeRecord", "createKnowledgeRecord",
+			"updateKnowledgeRecord", "deleteKnowledgeRecord");
 	}
 
 	@Test
@@ -83,6 +87,12 @@ class ApiDocsTest {
 		spec().extractingPath(schemas + ".ApiError.required").asArray().containsExactlyInAnyOrder("code", "errors");
 		spec().extractingPath(schemas + ".ErrorDetail.required").asArray()
 			.containsExactlyInAnyOrder("code", "fields", "params");
+		spec().extractingPath(schemas + ".KnowledgeRecordResponse.required").asArray()
+			.containsExactlyInAnyOrder("id", "setId", "values", "embedding", "createdAt", "updatedAt");
+		spec().extractingPath(schemas + ".KnowledgeRecordPageResponse.required").asArray()
+			.containsExactlyInAnyOrder("items", "nextCursor");
+		spec().extractingPath(schemas + ".RecordEmbeddingResponse.required").asArray()
+			.containsExactlyInAnyOrder("status", "error");
 	}
 
 	@Test
@@ -265,6 +275,40 @@ class ApiDocsTest {
 		spec().extractingPath(request + ".properties.key.maxLength").isEqualTo(50);
 		spec().extractingPath(request + ".properties.key.pattern").isEqualTo("^[A-Za-z_][A-Za-z0-9_]*$");
 		spec().extractingPath(request + ".properties.label.maxLength").isEqualTo(100);
+	}
+
+	@Test
+	void recordErrorExamplesShowTheirCodes() {
+		spec().extractingPath(RECORDS_PATH + ".get" + EXAMPLE_CODES.formatted("400")).asArray()
+			.containsExactly("BAD_REQUEST");
+		spec().extractingPath(RECORDS_PATH + ".get" + EXAMPLE_CODES.formatted("404")).asArray()
+			.containsExactly("SET_NOT_FOUND");
+		spec().extractingPath(RECORDS_PATH + ".post" + EXAMPLE_CODES.formatted("400")).asArray()
+			.containsExactlyInAnyOrder("VALIDATION_FAILED", "BAD_REQUEST");
+		spec().extractingPath(RECORDS_PATH + ".post" + EXAMPLE_CODES.formatted("404")).asArray()
+			.containsExactly("SET_NOT_FOUND");
+		for (String method : new String[] { "get", "put", "delete" }) {
+			spec().extractingPath(RECORD_PATH + "." + method + EXAMPLE_CODES.formatted("404")).asArray()
+				.containsExactly("RECORD_NOT_FOUND");
+		}
+		spec().extractingPath(RECORD_PATH + ".put" + EXAMPLE_CODES.formatted("400")).asArray()
+			.containsExactlyInAnyOrder("VALIDATION_FAILED", "BAD_REQUEST");
+	}
+
+	@Test
+	void recordResponsesAreDocumented() {
+		spec().extractingPath(RECORDS_PATH + ".get.responses").asMap().containsOnlyKeys("200", "400", "404");
+		spec().extractingPath(RECORDS_PATH + ".post.responses").asMap().containsOnlyKeys("201", "400", "404");
+		spec().hasPath(RECORDS_PATH + ".post.responses['201'].headers.Location");
+		spec().extractingPath(RECORD_PATH + ".get.responses").asMap().containsOnlyKeys("200", "404");
+		spec().extractingPath(RECORD_PATH + ".put.responses").asMap().containsOnlyKeys("200", "400", "404");
+		spec().extractingPath(RECORD_PATH + ".delete.responses").asMap().containsOnlyKeys("204", "404");
+	}
+
+	@Test
+	void recordDescriptionsExplainRules() {
+		spec().extractingPath(RECORDS_PATH + ".get.description").asString().contains("nextCursor");
+		spec().extractingPath(RECORDS_PATH + ".post.description").asString().contains("UNKNOWN_FIELD", "YYYY-MM-DD");
 	}
 
 	@Test
