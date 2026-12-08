@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateKnowledgeFieldData, CreateKnowledgeFieldErrors, CreateKnowledgeFieldResponses, CreateKnowledgeRecordData, CreateKnowledgeRecordErrors, CreateKnowledgeRecordResponses, CreateKnowledgeSetData, CreateKnowledgeSetErrors, CreateKnowledgeSetResponses, CreateKnowledgeTemplateData, CreateKnowledgeTemplateErrors, CreateKnowledgeTemplateResponses, DeleteKnowledgeFieldData, DeleteKnowledgeFieldErrors, DeleteKnowledgeFieldResponses, DeleteKnowledgeRecordData, DeleteKnowledgeRecordErrors, DeleteKnowledgeRecordResponses, DeleteKnowledgeSetData, DeleteKnowledgeSetErrors, DeleteKnowledgeSetResponses, DeleteKnowledgeTemplateData, DeleteKnowledgeTemplateErrors, DeleteKnowledgeTemplateResponses, GetKnowledgeFieldData, GetKnowledgeFieldErrors, GetKnowledgeFieldResponses, GetKnowledgeRecordData, GetKnowledgeRecordErrors, GetKnowledgeRecordResponses, GetKnowledgeSetData, GetKnowledgeSetErrors, GetKnowledgeSetResponses, GetKnowledgeTemplateData, GetKnowledgeTemplateErrors, GetKnowledgeTemplateResponses, ListKnowledgeFieldsData, ListKnowledgeFieldsErrors, ListKnowledgeFieldsResponses, ListKnowledgeRecordsData, ListKnowledgeRecordsErrors, ListKnowledgeRecordsResponses, SearchKnowledgeSetsData, SearchKnowledgeSetsErrors, SearchKnowledgeSetsResponses, SearchKnowledgeTemplatesData, SearchKnowledgeTemplatesErrors, SearchKnowledgeTemplatesResponses, UpdateKnowledgeFieldData, UpdateKnowledgeFieldErrors, UpdateKnowledgeFieldResponses, UpdateKnowledgeRecordData, UpdateKnowledgeRecordErrors, UpdateKnowledgeRecordResponses, UpdateKnowledgeSetData, UpdateKnowledgeSetErrors, UpdateKnowledgeSetResponses, UpdateKnowledgeTemplateData, UpdateKnowledgeTemplateErrors, UpdateKnowledgeTemplateResponses } from './types.gen';
+import type { CreateKnowledgeFieldData, CreateKnowledgeFieldErrors, CreateKnowledgeFieldResponses, CreateKnowledgeRecordData, CreateKnowledgeRecordErrors, CreateKnowledgeRecordResponses, CreateKnowledgeSetData, CreateKnowledgeSetErrors, CreateKnowledgeSetResponses, CreateKnowledgeTemplateData, CreateKnowledgeTemplateErrors, CreateKnowledgeTemplateResponses, DeleteKnowledgeFieldData, DeleteKnowledgeFieldErrors, DeleteKnowledgeFieldResponses, DeleteKnowledgeRecordData, DeleteKnowledgeRecordErrors, DeleteKnowledgeRecordResponses, DeleteKnowledgeSetData, DeleteKnowledgeSetErrors, DeleteKnowledgeSetResponses, DeleteKnowledgeTemplateData, DeleteKnowledgeTemplateErrors, DeleteKnowledgeTemplateResponses, GetContentTemplateData, GetContentTemplateErrors, GetContentTemplateResponses, GetKnowledgeFieldData, GetKnowledgeFieldErrors, GetKnowledgeFieldResponses, GetKnowledgeRecordData, GetKnowledgeRecordErrors, GetKnowledgeRecordResponses, GetKnowledgeSetData, GetKnowledgeSetErrors, GetKnowledgeSetResponses, GetKnowledgeTemplateData, GetKnowledgeTemplateErrors, GetKnowledgeTemplateResponses, ListKnowledgeFieldsData, ListKnowledgeFieldsErrors, ListKnowledgeFieldsResponses, ListKnowledgeRecordsData, ListKnowledgeRecordsErrors, ListKnowledgeRecordsResponses, SearchKnowledgeSetsData, SearchKnowledgeSetsErrors, SearchKnowledgeSetsResponses, SearchKnowledgeTemplatesData, SearchKnowledgeTemplatesErrors, SearchKnowledgeTemplatesResponses, UpdateContentTemplateData, UpdateContentTemplateErrors, UpdateContentTemplateResponses, UpdateKnowledgeFieldData, UpdateKnowledgeFieldErrors, UpdateKnowledgeFieldResponses, UpdateKnowledgeRecordData, UpdateKnowledgeRecordErrors, UpdateKnowledgeRecordResponses, UpdateKnowledgeSetData, UpdateKnowledgeSetErrors, UpdateKnowledgeSetResponses, UpdateKnowledgeTemplateData, UpdateKnowledgeTemplateErrors, UpdateKnowledgeTemplateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -50,7 +50,7 @@ export const updateKnowledgeTemplate = <ThrowOnError extends boolean = false>(op
 /**
  * Delete a field of a knowledge set
  *
- * Only allowed while the set has no records.
+ * Only allowed while the content template does not use the field and the set has no records.
  */
 export const deleteKnowledgeField = <ThrowOnError extends boolean = false>(options: Options<DeleteKnowledgeFieldData, ThrowOnError>): RequestResult<DeleteKnowledgeFieldResponses, DeleteKnowledgeFieldErrors, ThrowOnError> => (options.client ?? client).delete<DeleteKnowledgeFieldResponses, DeleteKnowledgeFieldErrors, ThrowOnError>({ url: '/api/knowledge-sets/{setId}/fields/{key}', ...options });
 
@@ -71,6 +71,30 @@ export const getKnowledgeField = <ThrowOnError extends boolean = false>(options:
 export const updateKnowledgeField = <ThrowOnError extends boolean = false>(options: Options<UpdateKnowledgeFieldData, ThrowOnError>): RequestResult<UpdateKnowledgeFieldResponses, UpdateKnowledgeFieldErrors, ThrowOnError> => (options.client ?? client).put<UpdateKnowledgeFieldResponses, UpdateKnowledgeFieldErrors, ThrowOnError>({
     responseType: 'json',
     url: '/api/knowledge-sets/{setId}/fields/{key}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get the content template of a knowledge set
+ */
+export const getContentTemplate = <ThrowOnError extends boolean = false>(options: Options<GetContentTemplateData, ThrowOnError>): RequestResult<GetContentTemplateResponses, GetContentTemplateErrors, ThrowOnError> => (options.client ?? client).get<GetContentTemplateResponses, GetContentTemplateErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-sets/{setId}/content-template',
+    ...options
+});
+
+/**
+ * Replace the content template of a knowledge set
+ *
+ * Replaces the content template of the set; it is stored exactly as sent. Each placeholder `{{key}}` must equal the key of a field of the set exactly: case-sensitive and without spaces inside the braces. Each unknown placeholder is reported once as `UNKNOWN_PLACEHOLDER`. When the template changes, every record of the set goes back to `PENDING` to be embedded again; saving the same template changes nothing.
+ */
+export const updateContentTemplate = <ThrowOnError extends boolean = false>(options: Options<UpdateContentTemplateData, ThrowOnError>): RequestResult<UpdateContentTemplateResponses, UpdateContentTemplateErrors, ThrowOnError> => (options.client ?? client).put<UpdateContentTemplateResponses, UpdateContentTemplateErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/api/knowledge-sets/{setId}/content-template',
     ...options,
     headers: {
         'Content-Type': 'application/json',
