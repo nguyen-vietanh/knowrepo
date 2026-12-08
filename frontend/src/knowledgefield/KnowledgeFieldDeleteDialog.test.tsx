@@ -28,8 +28,7 @@ describe('KnowledgeFieldDeleteDialog', () => {
     renderDialog()
 
     expect(screen.getByRole('heading', { name: 'Xoá trường “price”?' })).toBeInTheDocument()
-    expect(screen.getByText('Placeholder {{price}} trong template sẽ không còn dữ liệu. Không thể hoàn tác.'))
-      .toBeInTheDocument()
+    expect(screen.getByText('Không thể hoàn tác.')).toBeInTheDocument()
   })
 
   it('deletes the field', async () => {
@@ -58,6 +57,16 @@ describe('KnowledgeFieldDeleteDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Xoá' }))
 
     expect(screen.getByRole('alert')).toHaveTextContent('Tập đã có bản ghi nên không xoá được trường.')
+  })
+
+  it('explains the content template uses the field', async () => {
+    vi.mocked(deleteKnowledgeField).mockResolvedValue(fail({ code: 'FIELD_IN_TEMPLATE', errors: [] }))
+    renderDialog()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Xoá' }))
+
+    expect(screen.getByRole('alert'))
+      .toHaveTextContent('Template nội dung đang dùng trường này. Hãy bỏ {{price}} khỏi template trước.')
   })
 
   it('explains the set is gone', async () => {
