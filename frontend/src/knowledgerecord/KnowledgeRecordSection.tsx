@@ -28,6 +28,7 @@ import {
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import type { Notice } from '../layout/NoticeSnackbar'
 import { EMBEDDING_STATUS_LABELS } from './embeddingStatusLabels'
+import KnowledgeRecordFormDialog from './KnowledgeRecordFormDialog'
 import { formatRecordValue } from './recordValues'
 
 type KnowledgeRecordSectionProps = {
@@ -46,6 +47,7 @@ type RecordPage = {
 type KnowledgeRecordTableProps = {
   fields: KnowledgeFieldResponse[]
   records: KnowledgeRecordResponse[]
+  onEdit: (record: KnowledgeRecordResponse) => void
 }
 
 const EMBEDDING_STATUS_COLORS: Partial<Record<RecordEmbeddingResponse['status'], 'success' | 'error'>> = {
@@ -70,7 +72,7 @@ function RecordValueCell({ field, value }: { field: KnowledgeFieldResponse; valu
   return <TableCell sx={{ whiteSpace: 'nowrap' }}>{text}</TableCell>
 }
 
-function KnowledgeRecordTable({ fields, records }: KnowledgeRecordTableProps) {
+function KnowledgeRecordTable({ fields, records, onEdit }: KnowledgeRecordTableProps) {
   return (
     <TableContainer>
       <Table aria-label="Bản ghi">
@@ -87,7 +89,7 @@ function KnowledgeRecordTable({ fields, records }: KnowledgeRecordTableProps) {
               {fields.map((field) => <RecordValueCell key={field.key} field={field} value={record.values[field.key]} />)}
               <TableCell><EmbeddingChip embedding={record.embedding} /></TableCell>
               <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 0 }}>
-                <IconButton aria-label="Sửa bản ghi"><EditOutlined /></IconButton>
+                <IconButton aria-label="Sửa bản ghi" onClick={() => onEdit(record)}><EditOutlined /></IconButton>
                 <IconButton aria-label="Xoá bản ghi"><DeleteOutlined /></IconButton>
               </TableCell>
             </TableRow>
@@ -104,6 +106,8 @@ function KnowledgeRecordSection({ setId, fields, onNotice, onSetNotFound }: Know
   const [failed, setFailed] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<KnowledgeRecordResponse>()
 
   const request = JSON.stringify([setId, fields, reloadCount])
   const ready = fields !== undefined && fields.length > 0
@@ -154,11 +158,42 @@ function KnowledgeRecordSection({ setId, fields, onNotice, onSetNotFound }: Know
       : current)
   }
 
+  function reload() {
+    setReloadCount((count) => count + 1)
+  }
+
+  function closeDialogs() {
+    setCreating(false)
+    setEditing(undefined)
+  }
+
+  function handleSaved() {
+    const message = creating ? 'Đã thêm bản ghi.' : 'Đã lưu thay đổi.'
+    closeDialogs()
+    onNotice({ severity: 'success', message })
+    reload()
+  }
+
+  function handleRecordNotFound() {
+    closeDialogs()
+    onNotice({ severity: 'error', message: 'Bản ghi không còn tồn tại.' })
+    reload()
+  }
+
+  function handleSetNotFound() {
+    closeDialogs()
+    onSetNotFound()
+  }
+
   return (
     <Stack spacing={2} sx={{ pt: 2 }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="h6" component="h2">Bản ghi</Typography>
-        {fields && <Button variant="contained" startIcon={<AddOutlined />} disabled={!ready}>Thêm bản ghi</Button>}
+        {fields && (
+          <Button variant="contained" startIcon={<AddOutlined />} disabled={!ready} onClick={() => setCreating(true)}>
+            Thêm bản ghi
+          </Button>
+        )}
       </Stack>
       {fields?.length === 0 && (
         <Typography color="text.secondary">Hãy thêm trường dữ liệu trước khi nhập bản ghi.</Typography>
@@ -168,20 +203,33 @@ function KnowledgeRecordSection({ setId, fields, onNotice, onSetNotFound }: Know
           {failed && (
             <Alert
               severity="error"
-              action={<Button color="inherit" size="small" onClick={() => setReloadCount((count) => count + 1)}>Thử lại</Button>}
+              action={<Button color="inherit" size="small" onClick={reload}>Thử lại</Button>}
             >
               {GENERIC_ERROR_MESSAGE}
             </Alert>
           )}
           <Box sx={{ height: 4 }}>{loading && <LinearProgress />}</Box>
           {page?.items.length === 0 && <Typography color="text.secondary">Tập này chưa có bản ghi nào.</Typography>}
-          {page && page.items.length > 0 && <KnowledgeRecordTable fields={fields} records={page.items} />}
+          {page && page.items.length > 0 && (
+            <KnowledgeRecordTable fields={fields} records={page.items} onEdit={setEditing} />
+          )}
           {nextCursor && (
             <Box sx={{ display: 'flex', justifyContent: 'center' }}>
               <Button loading={loadingMore} onClick={() => loadMore(nextCursor)}>Tải thêm</Button>
             </Box>
           )}
         </>
+      )}
+      {fields && (creating || editing) && (
+        <KnowledgeRecordFormDialog
+          setId={setId}
+          fields={fields}
+          record={editing}
+          onClose={closeDialogs}
+          onSaved={handleSaved}
+          onRecordNotFound={handleRecordNotFound}
+          onSetNotFound={handleSetNotFound}
+        />
       )}
     </Stack>
   )
