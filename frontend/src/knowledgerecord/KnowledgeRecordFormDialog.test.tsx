@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createKnowledgeRecord,
+  getContentTemplate,
   getKnowledgeSet,
   listKnowledgeFields,
   listKnowledgeRecords,
@@ -43,6 +44,7 @@ async function openEditDialog() {
 describe('KnowledgeRecordFormDialog', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(getContentTemplate).mockResolvedValue(ok({ contentTemplate: null }))
     vi.mocked(getKnowledgeSet).mockResolvedValue(ok(aSet()))
     vi.mocked(listKnowledgeFields).mockResolvedValue(ok(fields))
     vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([record])))

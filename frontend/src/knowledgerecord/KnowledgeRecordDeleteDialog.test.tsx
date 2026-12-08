@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { deleteKnowledgeRecord, getKnowledgeSet, listKnowledgeFields, listKnowledgeRecords } from '../api/generated'
+import { deleteKnowledgeRecord, getContentTemplate, getKnowledgeSet, listKnowledgeFields, listKnowledgeRecords } from '../api/generated'
 import { aField, aRecord, aRecordPage, aSet, fail, ok } from '../testing/apiResults'
 import { renderApp } from '../testing/renderApp'
 
@@ -20,6 +20,7 @@ async function confirmDelete() {
 describe('KnowledgeRecordDeleteDialog', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(getContentTemplate).mockResolvedValue(ok({ contentTemplate: null }))
     vi.mocked(getKnowledgeSet).mockResolvedValue(ok(aSet()))
     vi.mocked(listKnowledgeFields).mockResolvedValue(ok([aField()]))
     vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([aRecord()])))

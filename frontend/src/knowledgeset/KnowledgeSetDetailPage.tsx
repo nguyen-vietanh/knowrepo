@@ -5,6 +5,7 @@ import { Alert, Box, Button, CircularProgress, Link, Stack, Typography } from '@
 import { useEffect, useState } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { getKnowledgeSet, type KnowledgeFieldResponse, type KnowledgeSetResponse } from '../api/generated'
+import ContentTemplateSection from '../contenttemplate/ContentTemplateSection'
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import { formatDateTime } from '../format/formatDateTime'
 import KnowledgeFieldSection from '../knowledgefield/KnowledgeFieldSection'
@@ -49,6 +50,7 @@ function KnowledgeSetDetails({ set, onEdit, onDelete, onNotice, onSetNotFound }:
         onNotice={onNotice}
         onSetNotFound={onSetNotFound}
       />
+      <ContentTemplateSection setId={set.id} fields={fields} onNotice={onNotice} onSetNotFound={onSetNotFound} />
       <KnowledgeRecordSection setId={set.id} fields={fields} onNotice={onNotice} onSetNotFound={onSetNotFound} />
     </Stack>
   )

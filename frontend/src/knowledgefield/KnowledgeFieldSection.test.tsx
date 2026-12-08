@@ -6,6 +6,7 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import {
   createKnowledgeField,
   deleteKnowledgeField,
+  getContentTemplate,
   getKnowledgeSet,
   listKnowledgeFields,
   listKnowledgeRecords,
@@ -21,6 +22,7 @@ vi.mock('../api/generated')
 describe('KnowledgeFieldSection', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(getContentTemplate).mockResolvedValue(ok({ contentTemplate: null }))
     vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([])))
     vi.mocked(getKnowledgeSet).mockResolvedValue(ok(aSet()))
     vi.mocked(listKnowledgeFields).mockResolvedValue(
