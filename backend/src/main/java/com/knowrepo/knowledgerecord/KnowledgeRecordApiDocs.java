@@ -9,7 +9,8 @@ final class KnowledgeRecordApiDocs {
 		`values` is checked against the fields of the set; every invalid value is reported in `errors` \
 		with the path `values.<key>`: `REQUIRED` (a required field is missing, `null` or a blank text), \
 		`INVALID_TYPE` (wrong JSON kind, `params.type` is the field type), `INVALID_FORMAT` (a `DATE` \
-		that is not a real day written `YYYY-MM-DD`), `TOO_LONG` (a `TEXT` over 10000 characters) and \
+		that is not a real day written `YYYY-MM-DD`, or a `NUMBER` too large to store), \
+		`TOO_LONG` (a `TEXT` over 10000 characters) and \
 		`UNKNOWN_FIELD` (a key that is not a field of the set). Optional fields sent as `null` are not stored.""";
 
 	static final String RECORD_NOT_FOUND_EXAMPLE = """
