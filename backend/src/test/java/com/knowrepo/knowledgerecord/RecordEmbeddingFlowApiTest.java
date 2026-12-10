@@ -8,6 +8,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.connection.stream.StreamRecords;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -83,6 +85,16 @@ class RecordEmbeddingFlowApiTest {
 		String laterId = post("Phone Y");
 
 		await().atMost(TIMEOUT).until(() -> statusOf(laterId) == EmbeddingStatus.DONE);
+	}
+
+	@Test
+	void recordIsEmbeddedAfterAMessageThatBreaksTheListener() {
+		redisTemplate.opsForStream()
+			.add(StreamRecords.string(Map.of("unexpected", "x")).withStreamKey(RecordEmbeddingQueue.STREAM_KEY));
+
+		String id = post("Phone X");
+
+		await().atMost(TIMEOUT).until(() -> statusOf(id) == EmbeddingStatus.DONE);
 	}
 
 	@Test
