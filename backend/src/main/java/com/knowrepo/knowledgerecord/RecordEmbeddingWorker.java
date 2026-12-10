@@ -80,7 +80,7 @@ public class RecordEmbeddingWorker {
 	private void markProcessing(KnowledgeRecord knowledgeRecord) {
 		knowledgeRecord.getEmbedding().setStatus(EmbeddingStatus.PROCESSING);
 		knowledgeRecord.getEmbedding().setUpdatedAt(Instant.now());
-		this.knowledgeRecordRepository.save(knowledgeRecord);
+		saveEmbedding(knowledgeRecord);
 	}
 
 	private void markDone(KnowledgeRecord knowledgeRecord, int chunkCount) {
@@ -98,6 +98,10 @@ public class RecordEmbeddingWorker {
 		embedding.setChunkCount(chunkCount);
 		embedding.setError(error);
 		embedding.setUpdatedAt(Instant.now());
-		this.knowledgeRecordRepository.save(knowledgeRecord);
+		saveEmbedding(knowledgeRecord);
+	}
+
+	private void saveEmbedding(KnowledgeRecord knowledgeRecord) {
+		this.knowledgeRecordRepository.findAndSetEmbeddingById(knowledgeRecord.getId(), knowledgeRecord.getEmbedding());
 	}
 }
