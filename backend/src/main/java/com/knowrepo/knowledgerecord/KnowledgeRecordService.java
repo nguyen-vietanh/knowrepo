@@ -26,6 +26,7 @@ public class KnowledgeRecordService {
 	KnowledgeRecordRepository knowledgeRecordRepository;
 	KnowledgeSetService knowledgeSetService;
 	VectorStore vectorStore;
+	RecordEmbeddingQueue recordEmbeddingQueue;
 
 	/**
 	 * Lists the records of a set newest first, starting after the record {@code after} when given.
@@ -65,7 +66,11 @@ public class KnowledgeRecordService {
 		KnowledgeRecord knowledgeRecord = new KnowledgeRecord();
 		knowledgeRecord.setSetId(setId);
 		knowledgeRecord.setValues(RecordValues.toStored(set.getFields(), request.values()));
-		return KnowledgeRecordResponse.from(this.knowledgeRecordRepository.save(knowledgeRecord), set.getFields());
+		KnowledgeRecord saved = this.knowledgeRecordRepository.save(knowledgeRecord);
+		if (set.getContentTemplate() != null && !set.getContentTemplate().isBlank()) {
+			this.recordEmbeddingQueue.enqueue(saved.getId());
+		}
+		return KnowledgeRecordResponse.from(saved, set.getFields());
 	}
 
 	/**

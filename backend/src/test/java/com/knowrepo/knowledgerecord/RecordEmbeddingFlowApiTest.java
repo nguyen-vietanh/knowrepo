@@ -1,0 +1,147 @@
+package com.knowrepo.knowledgerecord;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doThrow;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+import com.jayway.jsonpath.JsonPath;
+import com.knowrepo.FakeEmbeddingModelConfiguration;
+import com.knowrepo.TestcontainersConfiguration;
+import com.knowrepo.knowledgeset.KnowledgeField;
+import com.knowrepo.knowledgeset.KnowledgeFieldType;
+import com.knowrepo.knowledgeset.KnowledgeSet;
+import com.knowrepo.knowledgeset.KnowledgeSetRepository;
+import com.knowrepo.knowledgetemplate.KnowledgeTemplate;
+import com.knowrepo.knowledgetemplate.KnowledgeTemplateRepository;
+
+@SpringBootTest(properties = "spring.ai.openai.api-key=test-api-key")
+@AutoConfigureMockMvc
+@Import({ TestcontainersConfiguration.class, FakeEmbeddingModelConfiguration.class })
+class RecordEmbeddingFlowApiTest {
+
+	private static final Duration TIMEOUT = Duration.ofSeconds(20);
+
+	@Autowired
+	private MockMvcTester mvc;
+
+	@Autowired
+	private KnowledgeTemplateRepository templateRepository;
+
+	@Autowired
+	private KnowledgeSetRepository setRepository;
+
+	@Autowired
+	private KnowledgeRecordRepository recordRepository;
+
+	@Autowired
+	private StringRedisTemplate redisTemplate;
+
+	@MockitoSpyBean
+	private VectorStore vectorStore;
+
+	private KnowledgeSet set;
+
+	@BeforeEach
+	void clearCollectionsAndCreateSet() {
+		recordRepository.deleteAll();
+		setRepository.deleteAll();
+		templateRepository.deleteAll();
+		set = setRepository.save(newSet());
+	}
+
+	@Test
+	void createdRecordIsEmbedded() {
+		String id = post("Phone X");
+
+		await().atMost(TIMEOUT).until(() -> statusOf(id) == EmbeddingStatus.DONE);
+		assertThat(pointCountOfRecord(id)).isPositive();
+	}
+
+	@Test
+	void laterRecordIsEmbeddedAfterAFailure() {
+		doThrow(new RuntimeException("qdrant down")).doCallRealMethod().when(vectorStore).add(anyList());
+
+		String failedId = post("Phone X");
+		await().atMost(TIMEOUT).until(() -> statusOf(failedId) == EmbeddingStatus.FAILED);
+		String laterId = post("Phone Y");
+
+		await().atMost(TIMEOUT).until(() -> statusOf(laterId) == EmbeddingStatus.DONE);
+	}
+
+	@Test
+	void setWithoutTemplateEnqueuesNothing() {
+		assertNothingEnqueuedWithTemplate(null);
+	}
+
+	@Test
+	void blankTemplateEnqueuesNothing() {
+		assertNothingEnqueuedWithTemplate("   ");
+	}
+
+	private void assertNothingEnqueuedWithTemplate(String contentTemplate) {
+		set.setContentTemplate(contentTemplate);
+		setRepository.save(set);
+		long sizeBefore = streamSize();
+
+		String id = post("Phone X");
+
+		assertThat(streamSize()).isEqualTo(sizeBefore);
+		assertThat(statusOf(id)).isEqualTo(EmbeddingStatus.PENDING);
+	}
+
+	private String post(String name) {
+		byte[] body = mvc.post().uri("/api/knowledge-sets/{setId}/records", set.getId())
+			.contentType(APPLICATION_JSON)
+			.content("{\"values\":{\"name\":\"" + name + "\"}}")
+			.exchange()
+			.getResponse()
+			.getContentAsByteArray();
+		return JsonPath.read(new String(body, StandardCharsets.UTF_8), "$.id");
+	}
+
+	private EmbeddingStatus statusOf(String id) {
+		return recordRepository.findById(id).orElseThrow().getEmbedding().getStatus();
+	}
+
+	private long streamSize() {
+		Long size = redisTemplate.opsForStream().size(RecordEmbeddingQueue.STREAM_KEY);
+		return size == null ? 0 : size;
+	}
+
+	private int pointCountOfRecord(String recordId) {
+		SearchRequest request = SearchRequest.builder()
+			.query("content")
+			.topK(100)
+			.filterExpression("recordId == '" + recordId + "'")
+			.build();
+		return vectorStore.similaritySearch(request).size();
+	}
+
+	private KnowledgeSet newSet() {
+		KnowledgeTemplate template = new KnowledgeTemplate();
+		template.setName("Sản phẩm");
+		KnowledgeSet knowledgeSet = new KnowledgeSet();
+		knowledgeSet.setTemplateId(templateRepository.save(template).getId());
+		knowledgeSet.setName("Điện thoại");
+		knowledgeSet.setContentTemplate("Sản phẩm {{name}}");
+		knowledgeSet.getFields().add(new KnowledgeField("name", "Tên", KnowledgeFieldType.TEXT, true));
+		return knowledgeSet;
+	}
+}
