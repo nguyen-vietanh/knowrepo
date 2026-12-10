@@ -3,6 +3,7 @@ package com.knowrepo.knowledgerecord;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 
 import java.util.List;
@@ -141,6 +142,34 @@ class RecordEmbeddingWorkerTest {
 		assertThat(embedding.getStatus()).isEqualTo(EmbeddingStatus.FAILED);
 		assertThat(embedding.getError()).isEqualTo("qdrant down");
 		assertThat(embedding.getChunkCount()).isZero();
+	}
+
+	@Test
+	void recordDeletedDuringEmbeddingStaysDeleted() {
+		String id = saveRecord(Map.of("name", "Phone X", "price", 12000000L));
+		doAnswer(invocation -> {
+			recordRepository.deleteById(id);
+			return invocation.callRealMethod();
+		}).when(vectorStore).add(anyList());
+
+		worker.embed(id);
+
+		assertThat(recordRepository.findById(id)).isEmpty();
+	}
+
+	@Test
+	void valuesEditedDuringEmbeddingAreKept() {
+		String id = saveRecord(Map.of("name", "Phone X", "price", 12000000L));
+		doAnswer(invocation -> {
+			KnowledgeRecord edited = reload(id);
+			edited.setValues(Map.of("name", "Phone Y"));
+			recordRepository.save(edited);
+			return invocation.callRealMethod();
+		}).when(vectorStore).add(anyList());
+
+		worker.embed(id);
+
+		assertThat(reload(id).getValues()).containsEntry("name", "Phone Y");
 	}
 
 	@Test

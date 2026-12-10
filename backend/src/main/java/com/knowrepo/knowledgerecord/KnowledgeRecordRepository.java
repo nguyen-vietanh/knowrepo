@@ -22,6 +22,9 @@ public interface KnowledgeRecordRepository extends MongoRepository<KnowledgeReco
 	@Update("{ '$set': { 'embedding.status': 'PENDING', 'embedding.error': null } }")
 	long markAllPendingBySetId(String setId);
 
+	@Update("{ '$set': { 'embedding': ?1 } }")
+	void findAndSetEmbeddingById(String id, RecordEmbedding embedding);
+
 	void deleteBySetId(String setId);
 
 	void deleteBySetIdIn(Collection<String> setIds);
