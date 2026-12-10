@@ -26,8 +26,8 @@ final class RecordValues {
 		List<ErrorDetail> errors = new ArrayList<>();
 		for (KnowledgeField field : fields) {
 			Object value = values.get(field.key());
-			if (isMissing(field, value)) {
-				addRequiredError(field, errors);
+			if (isValueNotProvided(field, value)) {
+				addErrorIfRequired(field, errors);
 			} else {
 				storeValue(field, value, stored, errors);
 			}
@@ -50,11 +50,19 @@ final class RecordValues {
 		return response;
 	}
 
-	private static boolean isMissing(KnowledgeField field, Object value) {
+	/**
+	 * Tells whether the client sent no value for the field: the key is absent or its value is {@code null},
+	 * or the field is required and the value is blank, e.g. a whitespace-only text.
+	 */
+	private static boolean isValueNotProvided(KnowledgeField field, Object value) {
 		return value == null || field.required() && field.type().isBlank(value);
 	}
 
-	private static void addRequiredError(KnowledgeField field, List<ErrorDetail> errors) {
+	/**
+	 * Adds a {@code REQUIRED} error when the field is required; does nothing for an optional field.
+	 * Call it only for a field whose value was not provided.
+	 */
+	private static void addErrorIfRequired(KnowledgeField field, List<ErrorDetail> errors) {
 		if (field.required()) {
 			errors.add(error(FieldErrorCode.REQUIRED, field.key(), Map.of()));
 		}
