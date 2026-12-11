@@ -1,11 +1,14 @@
 import AddOutlined from '@mui/icons-material/AddOutlined'
+import CancelOutlined from '@mui/icons-material/CancelOutlined'
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import EditOutlined from '@mui/icons-material/EditOutlined'
+import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined'
 import {
   Alert,
   Box,
   Button,
-  Chip,
+  CircularProgress,
   IconButton,
   LinearProgress,
   Stack,
@@ -18,7 +21,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   listKnowledgeRecords,
   type KnowledgeFieldResponse,
@@ -69,16 +72,21 @@ function hasStatusChange(before: KnowledgeRecordResponse[], after: KnowledgeReco
   return after.some((record, index) => record.embedding.status !== before[index].embedding.status)
 }
 
-const EMBEDDING_STATUS_COLORS: Partial<Record<RecordEmbeddingResponse['status'], 'success' | 'error'>> = {
-  DONE: 'success',
-  FAILED: 'error',
+const EMBEDDING_STATUS_ICONS: Record<RecordEmbeddingResponse['status'], ReactNode> = {
+  PENDING: <HourglassEmptyOutlined fontSize="small" color="action" />,
+  PROCESSING: <CircularProgress size={16} />,
+  DONE: <CheckCircleOutlined fontSize="small" color="success" />,
+  FAILED: <CancelOutlined fontSize="small" color="error" />,
 }
 
-function EmbeddingChip({ embedding }: { embedding: RecordEmbeddingResponse }) {
-  const error = embedding.status === 'FAILED' ? embedding.error ?? '' : ''
+function EmbeddingStatusIcon({ embedding }: { embedding: RecordEmbeddingResponse }) {
+  const label = EMBEDDING_STATUS_LABELS[embedding.status]
+  const title = embedding.status === 'FAILED' && embedding.error ? embedding.error : label
   return (
-    <Tooltip title={error}>
-      <Chip size="small" label={EMBEDDING_STATUS_LABELS[embedding.status]} color={EMBEDDING_STATUS_COLORS[embedding.status]} />
+    <Tooltip title={title}>
+      <Box component="span" role="img" aria-label={label} sx={{ display: 'inline-flex', verticalAlign: 'middle' }}>
+        {EMBEDDING_STATUS_ICONS[embedding.status]}
+      </Box>
     </Tooltip>
   )
 }
@@ -106,7 +114,7 @@ function KnowledgeRecordTable({ fields, records, onEdit, onDelete }: KnowledgeRe
           {records.map((record) => (
             <TableRow key={record.id}>
               {fields.map((field) => <RecordValueCell key={field.key} field={field} value={record.values[field.key]} />)}
-              <TableCell><EmbeddingChip embedding={record.embedding} /></TableCell>
+              <TableCell><EmbeddingStatusIcon embedding={record.embedding} /></TableCell>
               <TableCell align="right" sx={{ whiteSpace: 'nowrap', py: 0 }}>
                 <IconButton aria-label="Sửa bản ghi" onClick={() => onEdit(record)}><EditOutlined /></IconButton>
                 <IconButton aria-label="Xoá bản ghi" onClick={() => onDelete(record)}><DeleteOutlined /></IconButton>

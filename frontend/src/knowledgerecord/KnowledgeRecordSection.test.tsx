@@ -49,8 +49,10 @@ describe('KnowledgeRecordSection', () => {
     const table = await screen.findByRole('table', { name: 'Bản ghi' }, LOAD_TIMEOUT)
     const [header, first, second] = within(table).getAllByRole('row')
     expect(header).toHaveTextContent(/Tên.*Giá.*Embedding/)
-    expect(first).toHaveTextContent(/Phone X.*12\.000\.000.*Đang chờ/)
-    expect(second).toHaveTextContent(/Phone Y.*Xong/)
+    expect(first).toHaveTextContent(/Phone X.*12\.000\.000/)
+    expect(within(first).getByRole('img', { name: 'Đang chờ' })).toBeInTheDocument()
+    expect(second).toHaveTextContent('Phone Y')
+    expect(within(second).getByRole('img', { name: 'Xong' })).toBeInTheDocument()
     expect(within(first).getByRole('button', { name: 'Sửa bản ghi' })).toBeInTheDocument()
     expect(within(first).getByRole('button', { name: 'Xoá bản ghi' })).toBeInTheDocument()
     expect(listKnowledgeRecords).toHaveBeenCalledWith({ path: { setId: 's1' } })
@@ -62,9 +64,49 @@ describe('KnowledgeRecordSection', () => {
     ])))
     renderApp('/sets/s1')
 
-    await userEvent.hover(await screen.findByText('Lỗi', {}, LOAD_TIMEOUT))
+    await userEvent.hover(await screen.findByRole('img', { name: 'Lỗi' }, LOAD_TIMEOUT))
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Qdrant down')
+  })
+
+  it('shows an icon per embedding status', async () => {
+    vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([
+      aRecord({ id: 'r1', embedding: { status: 'PENDING', error: null } }),
+      aRecord({ id: 'r2', embedding: { status: 'PROCESSING', error: null } }),
+      aRecord({ id: 'r3', embedding: { status: 'DONE', error: null } }),
+      aRecord({ id: 'r4', embedding: { status: 'FAILED', error: 'boom' } }),
+    ])))
+    renderApp('/sets/s1')
+
+    const rows = await findRecordRows()
+    expect(within(rows[0]).getByTestId('HourglassEmptyOutlinedIcon')).toBeInTheDocument()
+    expect(within(rows[1]).getByRole('progressbar')).toBeInTheDocument()
+    expect(within(rows[2]).getByTestId('CheckCircleOutlinedIcon')).toBeInTheDocument()
+    expect(within(rows[3]).getByTestId('CancelOutlinedIcon')).toBeInTheDocument()
+    expect(within(rows[3]).getByRole('img', { name: 'Lỗi' })).toBeInTheDocument()
+    expect(rows[2]).not.toHaveTextContent('Xong')
+  })
+
+  it('shows the status label on hover', async () => {
+    vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([
+      aRecord({ embedding: { status: 'DONE', error: null } }),
+    ])))
+    renderApp('/sets/s1')
+
+    await userEvent.hover(await screen.findByRole('img', { name: 'Xong' }, LOAD_TIMEOUT))
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Xong')
+  })
+
+  it('falls back to the status label when a failed record has no error', async () => {
+    vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([
+      aRecord({ embedding: { status: 'FAILED', error: null } }),
+    ])))
+    renderApp('/sets/s1')
+
+    await userEvent.hover(await screen.findByRole('img', { name: 'Lỗi' }, LOAD_TIMEOUT))
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Lỗi')
   })
 
   it('shows the empty state', async () => {
@@ -246,7 +288,7 @@ describe('KnowledgeRecordSection', () => {
       await user.paste(TEMPLATE)
       await user.click(screen.getByRole('button', { name: 'Lưu' }))
 
-      await waitFor(async () => expect((await findRecordRows())[0]).toHaveTextContent('Xong'))
+      await waitFor(async () => expect(within((await findRecordRows())[0]).getByRole('img', { name: 'Xong' })).toBeInTheDocument())
     })
 
     it('polls until the records are embedded', async () => {
@@ -256,12 +298,12 @@ describe('KnowledgeRecordSection', () => {
         .mockResolvedValueOnce(ok(aRecordPage([processing])))
         .mockResolvedValue(ok(aRecordPage([done])))
       renderApp('/sets/s1')
-      expect((await findRecordRows())[0]).toHaveTextContent('Đang chờ')
+      expect(within((await findRecordRows())[0]).getByRole('img', { name: 'Đang chờ' })).toBeInTheDocument()
 
       await advance(2000)
-      expect((await findRecordRows())[0]).toHaveTextContent('Đang xử lý')
+      expect(within((await findRecordRows())[0]).getByRole('img', { name: 'Đang xử lý' })).toBeInTheDocument()
       await advance(2000)
-      expect((await findRecordRows())[0]).toHaveTextContent('Xong')
+      expect(within((await findRecordRows())[0]).getByRole('img', { name: 'Xong' })).toBeInTheDocument()
       await advance(2000)
 
       expect(listKnowledgeRecords).toHaveBeenCalledTimes(3)
@@ -310,7 +352,8 @@ describe('KnowledgeRecordSection', () => {
       await advance(2000)
 
       const [firstRow, secondRow] = await findRecordRows()
-      expect(firstRow).toHaveTextContent(/Phone X.*Xong/)
+      expect(firstRow).toHaveTextContent('Phone X')
+      expect(within(firstRow).getByRole('img', { name: 'Xong' })).toBeInTheDocument()
       expect(secondRow).toHaveTextContent('Phone Y')
     })
 
@@ -363,7 +406,7 @@ describe('KnowledgeRecordSection', () => {
       vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([pending])))
       renderApp('/sets/s1')
 
-      expect((await findRecordRows())[0]).toHaveTextContent('Đang chờ')
+      expect(within((await findRecordRows())[0]).getByRole('img', { name: 'Đang chờ' })).toBeInTheDocument()
       await advance(4000)
 
       expect(listKnowledgeRecords).toHaveBeenCalledTimes(1)
