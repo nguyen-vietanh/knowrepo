@@ -11,6 +11,7 @@ type ContentTemplateSectionProps = {
   fields?: KnowledgeFieldResponse[]
   onNotice: (notice: Notice) => void
   onSetNotFound: () => void
+  onContentTemplateChange: (contentTemplate: string | null) => void
 }
 
 function ContentTemplateText({ contentTemplate }: { contentTemplate: string | null }) {
@@ -27,7 +28,9 @@ function ContentTemplateText({ contentTemplate }: { contentTemplate: string | nu
   )
 }
 
-function ContentTemplateSection({ setId, fields, onNotice, onSetNotFound }: ContentTemplateSectionProps) {
+function ContentTemplateSection(
+  { setId, fields, onNotice, onSetNotFound, onContentTemplateChange }: ContentTemplateSectionProps,
+) {
   const [contentTemplate, setContentTemplate] = useState<string | null>()
   const [loadedRequest, setLoadedRequest] = useState<string>()
   const [failed, setFailed] = useState(false)
@@ -52,11 +55,13 @@ function ContentTemplateSection({ setId, fields, onNotice, onSetNotFound }: Cont
         console.error(response)
         setFailed(true)
         setContentTemplate(undefined)
+        onContentTemplateChange(null)
         onNotice({ severity: 'error', message: GENERIC_ERROR_MESSAGE })
         return
       }
       setFailed(false)
       setContentTemplate(response.data.contentTemplate)
+      onContentTemplateChange(response.data.contentTemplate)
     })
     return () => {
       stale = true
@@ -67,6 +72,7 @@ function ContentTemplateSection({ setId, fields, onNotice, onSetNotFound }: Cont
   function handleSaved(saved: ContentTemplateResponse) {
     setEditing(false)
     setContentTemplate(saved.contentTemplate)
+    onContentTemplateChange(saved.contentTemplate)
     onNotice({ severity: 'success', message: 'Đã lưu template nội dung.' })
   }
 

@@ -35,6 +35,7 @@ import { formatRecordValue } from './recordValues'
 type KnowledgeRecordSectionProps = {
   setId: string
   fields: KnowledgeFieldResponse[] | undefined
+  contentTemplate: string | null | undefined
   onNotice: (notice: Notice) => void
   onSetNotFound: () => void
 }
@@ -50,6 +51,22 @@ type KnowledgeRecordTableProps = {
   records: KnowledgeRecordResponse[]
   onEdit: (record: KnowledgeRecordResponse) => void
   onDelete: (record: KnowledgeRecordResponse) => void
+}
+
+const POLL_INTERVAL_MS = 2000
+const MAX_UNCHANGED_POLLS = 15
+
+function isEmbedding(record: KnowledgeRecordResponse) {
+  return record.embedding.status === 'PENDING' || record.embedding.status === 'PROCESSING'
+}
+
+function mergeById(records: KnowledgeRecordResponse[], fresh: KnowledgeRecordResponse[]) {
+  const freshById = new Map(fresh.map((record) => [record.id, record]))
+  return records.map((record) => freshById.get(record.id) ?? record)
+}
+
+function hasStatusChange(before: KnowledgeRecordResponse[], after: KnowledgeRecordResponse[]) {
+  return after.some((record, index) => record.embedding.status !== before[index].embedding.status)
 }
 
 const EMBEDDING_STATUS_COLORS: Partial<Record<RecordEmbeddingResponse['status'], 'success' | 'error'>> = {
@@ -102,23 +119,29 @@ function KnowledgeRecordTable({ fields, records, onEdit, onDelete }: KnowledgeRe
   )
 }
 
-function KnowledgeRecordSection({ setId, fields, onNotice, onSetNotFound }: KnowledgeRecordSectionProps) {
+function KnowledgeRecordSection(
+  { setId, fields, contentTemplate, onNotice, onSetNotFound }: KnowledgeRecordSectionProps,
+) {
   const [page, setPage] = useState<RecordPage>()
   const [loadedRequest, setLoadedRequest] = useState<string>()
   const [failed, setFailed] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [unchangedPolls, setUnchangedPolls] = useState(0)
+  const [pollFailed, setPollFailed] = useState(false)
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<KnowledgeRecordResponse>()
   const [deleting, setDeleting] = useState<KnowledgeRecordResponse>()
 
-  const request = JSON.stringify([setId, fields, reloadCount])
+  const request = JSON.stringify([setId, fields, contentTemplate, reloadCount])
   const ready = fields !== undefined && fields.length > 0
   const loading = ready && loadedRequest !== request
   const nextCursor = page?.nextCursor
+  const polling = !loading && typeof contentTemplate === 'string' && !pollFailed
+    && unchangedPolls < MAX_UNCHANGED_POLLS && page !== undefined && page.items.some(isEmbedding)
 
   useEffect(() => {
-    if (!ready) {
+    if (!ready || contentTemplate === undefined) {
       return
     }
     let stale = false
@@ -138,13 +161,42 @@ function KnowledgeRecordSection({ setId, fields, onNotice, onSetNotFound }: Know
         return
       }
       setFailed(false)
+      setUnchangedPolls(0)
+      setPollFailed(false)
       setPage({ request, items: response.data.items, nextCursor: response.data.nextCursor })
     })
     return () => {
       stale = true
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- request covers setId and fields; the parent's callbacks are new on every render
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- request covers setId, fields and contentTemplate; the parent's callbacks are new on every render
   }, [request])
+
+  useEffect(() => {
+    if (!polling) {
+      return
+    }
+    let stale = false
+    const timeout = setTimeout(() => {
+      listKnowledgeRecords({ path: { setId } }).then((response) => {
+        if (stale) {
+          return
+        }
+        if (response.error !== undefined) {
+          console.error(response)
+          setPollFailed(true)
+          return
+        }
+        const items = mergeById(page.items, response.data.items)
+        setUnchangedPolls(hasStatusChange(page.items, items) ? 0 : unchangedPolls + 1)
+        setPage({ ...page, items })
+      })
+    }, POLL_INTERVAL_MS)
+    return () => {
+      stale = true
+      clearTimeout(timeout)
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- a new page or count schedules the next poll; setId only changes with page
+  }, [polling, page, unchangedPolls])
 
   async function loadMore(after: string) {
     setLoadingMore(true)

@@ -24,6 +24,7 @@ type KnowledgeSetDetailsProps = {
 
 function KnowledgeSetDetails({ set, onEdit, onDelete, onNotice, onSetNotFound }: KnowledgeSetDetailsProps) {
   const [fields, setFields] = useState<KnowledgeFieldResponse[]>()
+  const [contentTemplate, setContentTemplate] = useState<string | null>()
 
   return (
     <Stack spacing={2}>
@@ -50,8 +51,20 @@ function KnowledgeSetDetails({ set, onEdit, onDelete, onNotice, onSetNotFound }:
         onNotice={onNotice}
         onSetNotFound={onSetNotFound}
       />
-      <ContentTemplateSection setId={set.id} fields={fields} onNotice={onNotice} onSetNotFound={onSetNotFound} />
-      <KnowledgeRecordSection setId={set.id} fields={fields} onNotice={onNotice} onSetNotFound={onSetNotFound} />
+      <ContentTemplateSection
+        setId={set.id}
+        fields={fields}
+        onNotice={onNotice}
+        onSetNotFound={onSetNotFound}
+        onContentTemplateChange={setContentTemplate}
+      />
+      <KnowledgeRecordSection
+        setId={set.id}
+        fields={fields}
+        contentTemplate={contentTemplate}
+        onNotice={onNotice}
+        onSetNotFound={onSetNotFound}
+      />
     </Stack>
   )
 }
