@@ -42,8 +42,8 @@ public class ContentTemplateService {
 
 	/**
 	 * Replaces the content template of a set, stored exactly as sent. When the
-	 * template changes, every record of the set goes back to {@code PENDING}. The first template of
-	 * a set also queues the set's {@code PENDING} records for embedding.
+	 * template changes, every record of the set goes back to {@code PENDING} and is queued for
+	 * embedding again.
 	 *
 	 * @throws ApiException               {@code SET_NOT_FOUND} if the set does not exist
 	 * @throws ValuesValidationException {@code UNKNOWN_PLACEHOLDER} for each placeholder
@@ -57,8 +57,6 @@ public class ContentTemplateService {
 		KnowledgeSet saved = this.knowledgeSetRepository.save(set);
 		if (!Objects.equals(previous, request.contentTemplate())) {
 			this.knowledgeRecordRepository.markAllPendingBySetId(setId);
-		}
-		if (previous == null) {
 			enqueuePendingRecords(setId);
 		}
 		return ContentTemplateResponse.from(saved);

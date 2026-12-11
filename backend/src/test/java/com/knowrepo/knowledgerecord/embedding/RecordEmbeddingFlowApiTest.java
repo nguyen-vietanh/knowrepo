@@ -123,14 +123,24 @@ class RecordEmbeddingFlowApiTest {
 	}
 
 	@Test
-	void changedTemplateEnqueuesNothing() {
+	void changedTemplateEmbedsRecordsAgain() {
 		String id = saveRecordWithStatus(EmbeddingStatus.DONE);
-		long sizeBefore = streamSize();
 
 		assertThat(putTemplate("Tên: {{name}}")).hasStatus(200);
 
+		await().atMost(TIMEOUT).until(() -> statusOf(id) == EmbeddingStatus.DONE);
+		assertThat(pointCountOfRecord(id)).isPositive();
+	}
+
+	@Test
+	void sameTemplateEnqueuesNothing() {
+		String id = saveRecordWithStatus(EmbeddingStatus.DONE);
+		long sizeBefore = streamSize();
+
+		assertThat(putTemplate("Sản phẩm {{name}}")).hasStatus(200);
+
 		assertThat(streamSize()).isEqualTo(sizeBefore);
-		assertThat(statusOf(id)).isEqualTo(EmbeddingStatus.PENDING);
+		assertThat(statusOf(id)).isEqualTo(EmbeddingStatus.DONE);
 	}
 
 	@Test
