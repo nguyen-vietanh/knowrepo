@@ -90,7 +90,7 @@ export const getContentTemplate = <ThrowOnError extends boolean = false>(options
 /**
  * Replace the content template of a knowledge set
  *
- * Replaces the content template of the set; it is stored exactly as sent. Each placeholder `{{key}}` must equal the key of a field of the set exactly: case-sensitive and without spaces inside the braces. Each unknown placeholder is reported once as `UNKNOWN_PLACEHOLDER`. When the template changes, every record of the set goes back to `PENDING` to be embedded again; saving the same template changes nothing.
+ * Replaces the content template of the set; it is stored exactly as sent. Each placeholder `{{key}}` must equal the key of a field of the set exactly: case-sensitive and without spaces inside the braces. Each unknown placeholder is reported once as `UNKNOWN_PLACEHOLDER`. When the template changes, every record of the set goes back to `PENDING` to be embedded again; saving the same template changes nothing. The first template of the set also queues its `PENDING` records for embedding.
  */
 export const updateContentTemplate = <ThrowOnError extends boolean = false>(options: Options<UpdateContentTemplateData, ThrowOnError>): RequestResult<UpdateContentTemplateResponses, UpdateContentTemplateErrors, ThrowOnError> => (options.client ?? client).put<UpdateContentTemplateResponses, UpdateContentTemplateErrors, ThrowOnError>({
     responseType: 'json',
