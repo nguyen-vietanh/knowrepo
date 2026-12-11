@@ -12,6 +12,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
 
+import com.knowrepo.knowledgerecord.embedding.RecordEmbedding;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;

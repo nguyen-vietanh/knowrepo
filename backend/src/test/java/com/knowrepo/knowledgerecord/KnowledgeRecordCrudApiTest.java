@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import com.jayway.jsonpath.JsonPath;
 import com.knowrepo.FakeEmbeddingModelConfiguration;
 import com.knowrepo.TestcontainersConfiguration;
+import com.knowrepo.knowledgerecord.embedding.EmbeddingStatus;
 import com.knowrepo.knowledgeset.KnowledgeSet;
 import com.knowrepo.knowledgeset.KnowledgeSetRepository;
 import com.knowrepo.knowledgeset.field.KnowledgeField;

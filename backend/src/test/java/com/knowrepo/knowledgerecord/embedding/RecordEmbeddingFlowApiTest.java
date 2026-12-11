@@ -1,4 +1,4 @@
-package com.knowrepo.knowledgerecord;
+package com.knowrepo.knowledgerecord.embedding;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -26,6 +26,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import com.jayway.jsonpath.JsonPath;
 import com.knowrepo.FakeEmbeddingModelConfiguration;
 import com.knowrepo.TestcontainersConfiguration;
+import com.knowrepo.knowledgerecord.KnowledgeRecordRepository;
 import com.knowrepo.knowledgeset.KnowledgeSet;
 import com.knowrepo.knowledgeset.KnowledgeSetRepository;
 import com.knowrepo.knowledgeset.field.KnowledgeField;

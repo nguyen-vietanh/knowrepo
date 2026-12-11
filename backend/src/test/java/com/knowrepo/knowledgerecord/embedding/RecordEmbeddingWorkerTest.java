@@ -1,4 +1,4 @@
-package com.knowrepo.knowledgerecord;
+package com.knowrepo.knowledgerecord.embedding;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -22,6 +22,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import com.knowrepo.FakeEmbeddingModelConfiguration;
 import com.knowrepo.TestcontainersConfiguration;
+import com.knowrepo.knowledgerecord.KnowledgeRecord;
+import com.knowrepo.knowledgerecord.KnowledgeRecordRepository;
 import com.knowrepo.knowledgeset.KnowledgeSet;
 import com.knowrepo.knowledgeset.KnowledgeSetRepository;
 import com.knowrepo.knowledgeset.field.KnowledgeField;

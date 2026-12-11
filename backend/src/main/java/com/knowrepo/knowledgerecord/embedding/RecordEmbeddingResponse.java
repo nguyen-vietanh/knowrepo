@@ -1,4 +1,4 @@
-package com.knowrepo.knowledgerecord;
+package com.knowrepo.knowledgerecord.embedding;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -10,7 +10,7 @@ public record RecordEmbeddingResponse(
 		requiredMode = Schema.RequiredMode.REQUIRED, nullable = true)
 	String error
 ) {
-	static RecordEmbeddingResponse from(RecordEmbedding embedding) {
+	public static RecordEmbeddingResponse from(RecordEmbedding embedding) {
 		return new RecordEmbeddingResponse(embedding.getStatus(), embedding.getError());
 	}
 }
