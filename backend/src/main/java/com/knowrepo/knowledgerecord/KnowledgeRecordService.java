@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 
 import com.knowrepo.error.ApiException;
 import com.knowrepo.error.ErrorCode;
+import com.knowrepo.knowledgerecord.embedding.EmbeddingStatus;
+import com.knowrepo.knowledgerecord.embedding.RecordEmbeddingQueue;
 import com.knowrepo.knowledgeset.KnowledgeSet;
 import com.knowrepo.knowledgeset.KnowledgeSetService;
 

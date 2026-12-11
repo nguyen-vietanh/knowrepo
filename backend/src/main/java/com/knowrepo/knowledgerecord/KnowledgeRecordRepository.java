@@ -8,6 +8,9 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
 import org.springframework.data.mongodb.repository.Update;
 
+import com.knowrepo.knowledgerecord.embedding.EmbeddingStatus;
+import com.knowrepo.knowledgerecord.embedding.RecordEmbedding;
+
 public interface KnowledgeRecordRepository extends MongoRepository<KnowledgeRecord, String> {
 
 	List<KnowledgeRecord> findBySetIdOrderByIdDesc(String setId, Limit limit);

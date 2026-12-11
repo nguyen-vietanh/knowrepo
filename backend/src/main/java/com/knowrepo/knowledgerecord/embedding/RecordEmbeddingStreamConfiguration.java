@@ -1,4 +1,4 @@
-package com.knowrepo.knowledgerecord;
+package com.knowrepo.knowledgerecord.embedding;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

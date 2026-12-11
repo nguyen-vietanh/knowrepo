@@ -21,6 +21,8 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import com.knowrepo.MongoIndexes;
 import com.knowrepo.TestcontainersConfiguration;
 import com.knowrepo.config.MongoAuditingConfig;
+import com.knowrepo.knowledgerecord.embedding.EmbeddingStatus;
+import com.knowrepo.knowledgerecord.embedding.RecordEmbedding;
 
 @DataMongoTest
 @Import({ TestcontainersConfiguration.class, MongoAuditingConfig.class })
