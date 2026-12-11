@@ -7,7 +7,8 @@ final class ContentTemplateApiDocs {
 		Each placeholder `{{key}}` must equal the key of a field of the set exactly: \
 		case-sensitive and without spaces inside the braces. Each unknown placeholder is reported once \
 		as `UNKNOWN_PLACEHOLDER`. When the template changes, every record of the set goes back to `PENDING` \
-		to be embedded again; saving the same template changes nothing.""";
+		to be embedded again; saving the same template changes nothing. \
+		The first template of the set also queues its `PENDING` records for embedding.""";
 
 	static final String UNKNOWN_PLACEHOLDER_EXAMPLE = """
 		{"code": "VALIDATION_FAILED", "message": "Request body has 1 invalid field(s)", \

@@ -53,24 +53,15 @@ class ContentTemplateRecordsResetApiTest {
 	}
 
 	@Test
-	void firstTemplateResetsRecords() {
-		String done = saveRecord(setId, EmbeddingStatus.DONE, null);
-		String failed = saveRecord(setId, EmbeddingStatus.FAILED, "boom");
-
-		assertThat(putTemplate("{{name}}")).hasStatus(200);
-
-		assertPendingWithoutError(done);
-		assertPendingWithoutError(failed);
-	}
-
-	@Test
 	void changedTemplateResetsRecords() {
 		setId = saveSet("{{name}}").getId();
 		String done = saveRecord(setId, EmbeddingStatus.DONE, null);
+		String failed = saveRecord(setId, EmbeddingStatus.FAILED, "boom");
 
 		assertThat(putTemplate("Tên: {{name}}")).hasStatus(200);
 
-		assertThat(storedStatus(done)).isEqualTo(EmbeddingStatus.PENDING);
+		assertPendingWithoutError(done);
+		assertPendingWithoutError(failed);
 	}
 
 	@Test
