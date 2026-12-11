@@ -133,6 +133,31 @@ class RecordEmbeddingFlowApiTest {
 		assertThat(statusOf(id)).isEqualTo(EmbeddingStatus.PENDING);
 	}
 
+	@Test
+	void rejectedFirstTemplateEnqueuesNothing() {
+		set.setContentTemplate(null);
+		setRepository.save(set);
+		saveRecordWithStatus(EmbeddingStatus.PENDING);
+		long sizeBefore = streamSize();
+
+		assertThat(putTemplate("{{nmae}}")).hasStatus(400);
+
+		assertThat(streamSize()).isEqualTo(sizeBefore);
+	}
+
+	@Test
+	void firstTemplateEnqueuesNoRecordOfOtherSets() {
+		set.setContentTemplate(null);
+		setRepository.save(set);
+		saveRecordWithStatus(EmbeddingStatus.PENDING);
+		set = setRepository.save(newSetWithoutTemplate());
+		long sizeBefore = streamSize();
+
+		assertThat(putTemplate("Sản phẩm {{name}}")).hasStatus(200);
+
+		assertThat(streamSize()).isEqualTo(sizeBefore);
+	}
+
 	private void assertNothingEnqueuedWithTemplate(String contentTemplate) {
 		set.setContentTemplate(contentTemplate);
 		setRepository.save(set);
@@ -185,6 +210,12 @@ class RecordEmbeddingFlowApiTest {
 			.filterExpression("recordId == '" + recordId + "'")
 			.build();
 		return vectorStore.similaritySearch(request).size();
+	}
+
+	private KnowledgeSet newSetWithoutTemplate() {
+		KnowledgeSet knowledgeSet = newSet();
+		knowledgeSet.setContentTemplate(null);
+		return knowledgeSet;
 	}
 
 	private KnowledgeSet newSet() {
