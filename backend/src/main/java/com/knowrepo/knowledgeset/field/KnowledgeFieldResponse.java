@@ -1,4 +1,4 @@
-package com.knowrepo.knowledgeset;
+package com.knowrepo.knowledgeset.field;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

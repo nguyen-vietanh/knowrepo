@@ -6,8 +6,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import com.knowrepo.knowledgeset.KnowledgeField;
-import com.knowrepo.knowledgeset.KnowledgeFieldType;
+import com.knowrepo.knowledgeset.field.KnowledgeField;
+import com.knowrepo.knowledgeset.field.KnowledgeFieldType;
 
 /**
  * Fills the {@code {{key}}} placeholders of a content template with a record's values.

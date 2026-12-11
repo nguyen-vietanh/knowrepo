@@ -1,4 +1,4 @@
-package com.knowrepo.knowledgeset;
+package com.knowrepo.knowledgeset.contenttemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

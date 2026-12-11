@@ -1,4 +1,4 @@
-package com.knowrepo.knowledgeset;
+package com.knowrepo.knowledgeset.contenttemplate;
 
 import java.util.List;
 import java.util.regex.Pattern;

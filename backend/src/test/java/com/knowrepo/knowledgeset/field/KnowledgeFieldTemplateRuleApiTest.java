@@ -1,4 +1,4 @@
-package com.knowrepo.knowledgeset;
+package com.knowrepo.knowledgeset.field;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -17,6 +17,8 @@ import com.knowrepo.FakeEmbeddingModelConfiguration;
 import com.knowrepo.TestcontainersConfiguration;
 import com.knowrepo.knowledgerecord.KnowledgeRecord;
 import com.knowrepo.knowledgerecord.KnowledgeRecordRepository;
+import com.knowrepo.knowledgeset.KnowledgeSet;
+import com.knowrepo.knowledgeset.KnowledgeSetRepository;
 import com.knowrepo.knowledgetemplate.KnowledgeTemplate;
 import com.knowrepo.knowledgetemplate.KnowledgeTemplateRepository;
 

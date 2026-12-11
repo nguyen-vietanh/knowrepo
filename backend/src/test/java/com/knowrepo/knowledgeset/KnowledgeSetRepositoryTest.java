@@ -23,6 +23,8 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import com.knowrepo.MongoIndexes;
 import com.knowrepo.TestcontainersConfiguration;
 import com.knowrepo.config.MongoAuditingConfig;
+import com.knowrepo.knowledgeset.field.KnowledgeField;
+import com.knowrepo.knowledgeset.field.KnowledgeFieldType;
 
 @DataMongoTest
 @Import({ TestcontainersConfiguration.class, MongoAuditingConfig.class })

@@ -9,8 +9,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.knowrepo.knowledgeset.KnowledgeField;
-import com.knowrepo.knowledgeset.KnowledgeFieldType;
+import com.knowrepo.knowledgeset.field.KnowledgeField;
+import com.knowrepo.knowledgeset.field.KnowledgeFieldType;
 
 class RecordContentRendererTest {
 

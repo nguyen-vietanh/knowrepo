@@ -12,6 +12,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
 
+import com.knowrepo.knowledgeset.field.KnowledgeField;
 import com.knowrepo.listing.SearchTextNormalizer;
 
 import lombok.AccessLevel;

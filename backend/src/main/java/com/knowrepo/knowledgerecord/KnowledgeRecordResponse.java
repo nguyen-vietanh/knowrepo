@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-import com.knowrepo.knowledgeset.KnowledgeField;
+import com.knowrepo.knowledgeset.field.KnowledgeField;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

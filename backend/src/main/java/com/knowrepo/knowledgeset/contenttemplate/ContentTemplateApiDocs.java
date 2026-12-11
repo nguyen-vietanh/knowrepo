@@ -1,4 +1,4 @@
-package com.knowrepo.knowledgeset;
+package com.knowrepo.knowledgeset.contenttemplate;
 
 final class ContentTemplateApiDocs {
 

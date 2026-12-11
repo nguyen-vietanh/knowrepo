@@ -1,11 +1,11 @@
-package com.knowrepo.knowledgeset;
+package com.knowrepo.knowledgeset.contenttemplate;
 
-import static com.knowrepo.knowledgeset.ContentTemplateApiDocs.UNKNOWN_PLACEHOLDER_EXAMPLE;
-import static com.knowrepo.knowledgeset.ContentTemplateApiDocs.UPDATE_DESCRIPTION;
 import static com.knowrepo.knowledgeset.KnowledgeSetApiDocs.INVALID_BODY;
 import static com.knowrepo.knowledgeset.KnowledgeSetApiDocs.SET_NOT_FOUND;
 import static com.knowrepo.knowledgeset.KnowledgeSetApiDocs.SET_NOT_FOUND_EXAMPLE;
 import static com.knowrepo.knowledgeset.KnowledgeSetApiDocs.UNREADABLE_BODY_EXAMPLE;
+import static com.knowrepo.knowledgeset.contenttemplate.ContentTemplateApiDocs.UNKNOWN_PLACEHOLDER_EXAMPLE;
+import static com.knowrepo.knowledgeset.contenttemplate.ContentTemplateApiDocs.UPDATE_DESCRIPTION;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
