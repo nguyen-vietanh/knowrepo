@@ -19,6 +19,12 @@ vi.mock('../api/generated')
 
 const TEMPLATE = 'Sản phẩm {{name}}\ngiá {{price}}'
 
+async function openEditor() {
+  const edit = await screen.findByRole('button', { name: 'Sửa template nội dung' })
+  await waitFor(() => expect(edit).toBeEnabled())
+  await userEvent.click(edit)
+}
+
 describe('ContentTemplateSection', () => {
   beforeEach(() => {
     vi.resetAllMocks()
@@ -78,7 +84,7 @@ describe('ContentTemplateSection', () => {
     vi.mocked(updateContentTemplate).mockResolvedValue(ok({ contentTemplate: 'Mới {{name}}' }))
     renderApp('/sets/s1')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Sửa template nội dung' }))
+    await openEditor()
     const box = within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Template' })
     expect(box).toHaveValue(TEMPLATE)
     await userEvent.clear(box)
@@ -96,7 +102,7 @@ describe('ContentTemplateSection', () => {
     vi.mocked(updateContentTemplate).mockResolvedValue(fail({ code: 'SET_NOT_FOUND', errors: [] }))
     renderApp('/sets/s1')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Sửa template nội dung' }))
+    await openEditor()
     await userEvent.click(screen.getByRole('button', { name: 'Lưu' }))
 
     expect(await screen.findByText('Không tìm thấy tập tri thức.')).toBeInTheDocument()
