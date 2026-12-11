@@ -1,7 +1,10 @@
 package com.knowrepo.knowledgeset.contenttemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
+
+import java.time.Duration;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,7 +20,6 @@ import com.knowrepo.TestcontainersConfiguration;
 import com.knowrepo.knowledgerecord.embedding.EmbeddingStatus;
 import com.knowrepo.knowledgerecord.KnowledgeRecord;
 import com.knowrepo.knowledgerecord.KnowledgeRecordRepository;
-import com.knowrepo.knowledgerecord.embedding.RecordEmbedding;
 import com.knowrepo.knowledgeset.KnowledgeSet;
 import com.knowrepo.knowledgeset.KnowledgeSetRepository;
 import com.knowrepo.knowledgeset.field.KnowledgeField;
@@ -29,6 +31,8 @@ import com.knowrepo.knowledgetemplate.KnowledgeTemplateRepository;
 @AutoConfigureMockMvc
 @Import({ TestcontainersConfiguration.class, FakeEmbeddingModelConfiguration.class })
 class ContentTemplateRecordsResetApiTest {
+
+	private static final Duration TIMEOUT = Duration.ofSeconds(20);
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -53,15 +57,14 @@ class ContentTemplateRecordsResetApiTest {
 	}
 
 	@Test
-	void changedTemplateResetsRecords() {
+	void changedTemplateEmbedsFailedRecordsAgain() {
 		setId = saveSet("{{name}}").getId();
-		String done = saveRecord(setId, EmbeddingStatus.DONE, null);
 		String failed = saveRecord(setId, EmbeddingStatus.FAILED, "boom");
 
 		assertThat(putTemplate("Tên: {{name}}")).hasStatus(200);
 
-		assertPendingWithoutError(done);
-		assertPendingWithoutError(failed);
+		await().atMost(TIMEOUT).until(() -> storedStatus(failed) == EmbeddingStatus.DONE);
+		assertThat(recordRepository.findById(failed).orElseThrow().getEmbedding().getError()).isNull();
 	}
 
 	@Test
@@ -90,12 +93,6 @@ class ContentTemplateRecordsResetApiTest {
 		assertThat(putTemplate("{{nmae}}")).hasStatus(400);
 
 		assertThat(storedStatus(done)).isEqualTo(EmbeddingStatus.DONE);
-	}
-
-	private void assertPendingWithoutError(String recordId) {
-		RecordEmbedding embedding = recordRepository.findById(recordId).orElseThrow().getEmbedding();
-		assertThat(embedding.getStatus()).isEqualTo(EmbeddingStatus.PENDING);
-		assertThat(embedding.getError()).isNull();
 	}
 
 	private EmbeddingStatus storedStatus(String recordId) {
