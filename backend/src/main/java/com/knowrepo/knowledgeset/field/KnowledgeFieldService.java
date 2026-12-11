@@ -1,4 +1,4 @@
-package com.knowrepo.knowledgeset;
+package com.knowrepo.knowledgeset.field;
 
 import java.util.List;
 
@@ -8,6 +8,10 @@ import org.springframework.stereotype.Service;
 import com.knowrepo.error.ApiException;
 import com.knowrepo.error.ErrorCode;
 import com.knowrepo.knowledgerecord.KnowledgeRecordRepository;
+import com.knowrepo.knowledgeset.KnowledgeSet;
+import com.knowrepo.knowledgeset.KnowledgeSetRepository;
+import com.knowrepo.knowledgeset.KnowledgeSetService;
+import com.knowrepo.knowledgeset.contenttemplate.ContentTemplatePlaceholders;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;

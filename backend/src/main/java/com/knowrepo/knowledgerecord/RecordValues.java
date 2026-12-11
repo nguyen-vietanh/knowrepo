@@ -11,8 +11,8 @@ import java.util.stream.Collectors;
 import com.knowrepo.error.ErrorDetail;
 import com.knowrepo.error.FieldErrorCode;
 import com.knowrepo.error.ValuesValidationException;
-import com.knowrepo.knowledgeset.InvalidFieldValueException;
-import com.knowrepo.knowledgeset.KnowledgeField;
+import com.knowrepo.knowledgeset.field.InvalidFieldValueException;
+import com.knowrepo.knowledgeset.field.KnowledgeField;
 
 final class RecordValues {
 

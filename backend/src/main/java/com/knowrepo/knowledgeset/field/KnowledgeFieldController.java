@@ -1,21 +1,21 @@
-package com.knowrepo.knowledgeset;
+package com.knowrepo.knowledgeset.field;
 
-import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.ADD_REQUIRED_EXAMPLE;
-import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.CHANGE_TYPE_EXAMPLE;
-import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.CREATE_CONFLICT;
-import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.DELETE_CONFLICT;
-import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.DELETE_FIELD_EXAMPLE;
-import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.FIELD_IN_TEMPLATE_EXAMPLE;
-import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.FIELD_KEY_TAKEN_EXAMPLE;
-import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.FIELD_NOT_FOUND_EXAMPLE;
-import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.INVALID_KEY_EXAMPLE;
-import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.LABEL_REQUIRED_EXAMPLE;
-import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.SET_OR_FIELD_NOT_FOUND;
-import static com.knowrepo.knowledgeset.KnowledgeFieldApiDocs.UPDATE_CONFLICT;
 import static com.knowrepo.knowledgeset.KnowledgeSetApiDocs.INVALID_BODY;
 import static com.knowrepo.knowledgeset.KnowledgeSetApiDocs.SET_NOT_FOUND;
 import static com.knowrepo.knowledgeset.KnowledgeSetApiDocs.SET_NOT_FOUND_EXAMPLE;
 import static com.knowrepo.knowledgeset.KnowledgeSetApiDocs.UNREADABLE_BODY_EXAMPLE;
+import static com.knowrepo.knowledgeset.field.KnowledgeFieldApiDocs.ADD_REQUIRED_EXAMPLE;
+import static com.knowrepo.knowledgeset.field.KnowledgeFieldApiDocs.CHANGE_TYPE_EXAMPLE;
+import static com.knowrepo.knowledgeset.field.KnowledgeFieldApiDocs.CREATE_CONFLICT;
+import static com.knowrepo.knowledgeset.field.KnowledgeFieldApiDocs.DELETE_CONFLICT;
+import static com.knowrepo.knowledgeset.field.KnowledgeFieldApiDocs.DELETE_FIELD_EXAMPLE;
+import static com.knowrepo.knowledgeset.field.KnowledgeFieldApiDocs.FIELD_IN_TEMPLATE_EXAMPLE;
+import static com.knowrepo.knowledgeset.field.KnowledgeFieldApiDocs.FIELD_KEY_TAKEN_EXAMPLE;
+import static com.knowrepo.knowledgeset.field.KnowledgeFieldApiDocs.FIELD_NOT_FOUND_EXAMPLE;
+import static com.knowrepo.knowledgeset.field.KnowledgeFieldApiDocs.INVALID_KEY_EXAMPLE;
+import static com.knowrepo.knowledgeset.field.KnowledgeFieldApiDocs.LABEL_REQUIRED_EXAMPLE;
+import static com.knowrepo.knowledgeset.field.KnowledgeFieldApiDocs.SET_OR_FIELD_NOT_FOUND;
+import static com.knowrepo.knowledgeset.field.KnowledgeFieldApiDocs.UPDATE_CONFLICT;
 
 import java.net.URI;
 import java.util.List;

@@ -1,4 +1,6 @@
-package com.knowrepo.knowledgeset;
+package com.knowrepo.knowledgeset.contenttemplate;
+
+import com.knowrepo.knowledgeset.KnowledgeSet;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

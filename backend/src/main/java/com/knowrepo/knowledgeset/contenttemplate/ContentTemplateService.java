@@ -1,4 +1,4 @@
-package com.knowrepo.knowledgeset;
+package com.knowrepo.knowledgeset.contenttemplate;
 
 import java.util.List;
 import java.util.Map;
@@ -11,6 +11,10 @@ import com.knowrepo.error.ErrorDetail;
 import com.knowrepo.error.FieldErrorCode;
 import com.knowrepo.error.ValuesValidationException;
 import com.knowrepo.knowledgerecord.KnowledgeRecordRepository;
+import com.knowrepo.knowledgeset.KnowledgeSet;
+import com.knowrepo.knowledgeset.KnowledgeSetRepository;
+import com.knowrepo.knowledgeset.KnowledgeSetService;
+import com.knowrepo.knowledgeset.field.KnowledgeField;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;

@@ -17,6 +17,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.knowrepo.FakeEmbeddingModelConfiguration;
 import com.knowrepo.TestcontainersConfiguration;
+import com.knowrepo.knowledgeset.field.KnowledgeField;
+import com.knowrepo.knowledgeset.field.KnowledgeFieldType;
 import com.knowrepo.knowledgetemplate.KnowledgeTemplate;
 import com.knowrepo.knowledgetemplate.KnowledgeTemplateRepository;
 

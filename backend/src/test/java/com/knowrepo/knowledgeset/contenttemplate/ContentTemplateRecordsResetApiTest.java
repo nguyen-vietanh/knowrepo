@@ -1,4 +1,4 @@
-package com.knowrepo.knowledgeset;
+package com.knowrepo.knowledgeset.contenttemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
@@ -18,6 +18,10 @@ import com.knowrepo.knowledgerecord.EmbeddingStatus;
 import com.knowrepo.knowledgerecord.KnowledgeRecord;
 import com.knowrepo.knowledgerecord.KnowledgeRecordRepository;
 import com.knowrepo.knowledgerecord.RecordEmbedding;
+import com.knowrepo.knowledgeset.KnowledgeSet;
+import com.knowrepo.knowledgeset.KnowledgeSetRepository;
+import com.knowrepo.knowledgeset.field.KnowledgeField;
+import com.knowrepo.knowledgeset.field.KnowledgeFieldType;
 import com.knowrepo.knowledgetemplate.KnowledgeTemplate;
 import com.knowrepo.knowledgetemplate.KnowledgeTemplateRepository;
 
