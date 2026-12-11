@@ -1,9 +1,16 @@
 import { ThemeProvider } from '@mui/material/styles'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
-import { createKnowledgeField, getContentTemplate, getKnowledgeSet, listKnowledgeFields, listKnowledgeRecords } from '../api/generated'
+import {
+  createKnowledgeField,
+  getContentTemplate,
+  getKnowledgeSet,
+  listKnowledgeFields,
+  listKnowledgeRecords,
+  updateContentTemplate,
+} from '../api/generated'
 import KnowledgeSetDetailPage from '../knowledgeset/KnowledgeSetDetailPage'
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import { aField, aRecord, aRecordPage, aSet, fail, networkFailure, ok } from '../testing/apiResults'
@@ -205,6 +212,161 @@ describe('KnowledgeRecordSection', () => {
 
       expect(screen.queryByText('Phone Y')).not.toBeInTheDocument()
       expect(await findRecordRows()).toHaveLength(1)
+    })
+  })
+  describe('embedding status polling', () => {
+    const TEMPLATE = 'Sản phẩm {{name}}'
+    const pending = aRecord({ id: 'r1', values: { name: 'Phone X' } })
+    const processing = aRecord({ id: 'r1', values: { name: 'Phone X' }, embedding: { status: 'PROCESSING', error: null } })
+    const done = aRecord({ id: 'r1', values: { name: 'Phone X' }, embedding: { status: 'DONE', error: null } })
+
+    async function advance(milliseconds: number) {
+      await act(() => vi.advanceTimersByTimeAsync(milliseconds))
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('reloads the records after the first template is saved', async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      vi.mocked(listKnowledgeRecords)
+        .mockResolvedValueOnce(ok(aRecordPage([pending])))
+        .mockResolvedValue(ok(aRecordPage([done])))
+      vi.mocked(updateContentTemplate).mockResolvedValue(ok({ contentTemplate: TEMPLATE }))
+      renderApp('/sets/s1')
+      await findRecordRows()
+
+      await user.click(screen.getByRole('button', { name: 'Sửa template nội dung' }))
+      await user.click(within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Template' }))
+      await user.paste(TEMPLATE)
+      await user.click(screen.getByRole('button', { name: 'Lưu' }))
+
+      await waitFor(async () => expect((await findRecordRows())[0]).toHaveTextContent('Xong'))
+    })
+
+    it('polls until the records are embedded', async () => {
+      vi.mocked(getContentTemplate).mockResolvedValue(ok({ contentTemplate: TEMPLATE }))
+      vi.mocked(listKnowledgeRecords)
+        .mockResolvedValueOnce(ok(aRecordPage([pending])))
+        .mockResolvedValueOnce(ok(aRecordPage([processing])))
+        .mockResolvedValue(ok(aRecordPage([done])))
+      renderApp('/sets/s1')
+      expect((await findRecordRows())[0]).toHaveTextContent('Đang chờ')
+
+      await advance(2000)
+      expect((await findRecordRows())[0]).toHaveTextContent('Đang xử lý')
+      await advance(2000)
+      expect((await findRecordRows())[0]).toHaveTextContent('Xong')
+      await advance(2000)
+
+      expect(listKnowledgeRecords).toHaveBeenCalledTimes(3)
+    })
+
+    it('does not poll without a template', async () => {
+      vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([pending])))
+      renderApp('/sets/s1')
+      await findRecordRows()
+
+      await advance(4000)
+
+      expect(listKnowledgeRecords).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not poll when every record is settled', async () => {
+      vi.mocked(getContentTemplate).mockResolvedValue(ok({ contentTemplate: TEMPLATE }))
+      vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([
+        done,
+        aRecord({ id: 'r2', embedding: { status: 'FAILED', error: 'boom' } }),
+      ])))
+      renderApp('/sets/s1')
+      await findRecordRows()
+
+      await advance(4000)
+
+      expect(listKnowledgeRecords).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps loaded-more records while polling', async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      const second = aRecord({ id: 'r2', values: { name: 'Phone Y' }, embedding: { status: 'DONE', error: null } })
+      let firstPageLoads = 0
+      vi.mocked(getContentTemplate).mockResolvedValue(ok({ contentTemplate: TEMPLATE }))
+      vi.mocked(listKnowledgeRecords).mockImplementation((options) => {
+        if (options.query?.after) {
+          return Promise.resolve(ok(aRecordPage([second]))) as never
+        }
+        firstPageLoads += 1
+        return Promise.resolve(ok(aRecordPage([firstPageLoads === 1 ? pending : done], 'r1'))) as never
+      })
+      renderApp('/sets/s1')
+      await user.click(await screen.findByRole('button', { name: 'Tải thêm' }, LOAD_TIMEOUT))
+      await waitFor(async () => expect(await findRecordRows()).toHaveLength(2))
+
+      await advance(2000)
+
+      const [firstRow, secondRow] = await findRecordRows()
+      expect(firstRow).toHaveTextContent(/Phone X.*Xong/)
+      expect(secondRow).toHaveTextContent('Phone Y')
+    })
+
+    it('stops after 15 polls without a change', async () => {
+      vi.mocked(getContentTemplate).mockResolvedValue(ok({ contentTemplate: TEMPLATE }))
+      vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([pending])))
+      renderApp('/sets/s1')
+      await findRecordRows()
+
+      for (let poll = 0; poll < 20; poll += 1) {
+        await advance(2000)
+      }
+
+      expect(listKnowledgeRecords).toHaveBeenCalledTimes(1 + 15)
+    })
+
+    it('stops polling quietly after a failed poll', async () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+      vi.mocked(getContentTemplate).mockResolvedValue(ok({ contentTemplate: TEMPLATE }))
+      vi.mocked(listKnowledgeRecords)
+        .mockResolvedValueOnce(ok(aRecordPage([pending])))
+        .mockResolvedValueOnce(networkFailure())
+        .mockResolvedValue(ok(aRecordPage([pending])))
+      renderApp('/sets/s1')
+      await findRecordRows()
+
+      await advance(2000)
+      await advance(4000)
+
+      expect(listKnowledgeRecords).toHaveBeenCalledTimes(2)
+      expect(screen.queryByText(GENERIC_ERROR_MESSAGE)).not.toBeInTheDocument()
+      expect(consoleError).toHaveBeenCalled()
+      expect(await findRecordRows()).toHaveLength(1)
+      consoleError.mockRestore()
+    })
+
+    it('loads the records once when the page opens', async () => {
+      vi.mocked(getContentTemplate).mockResolvedValue(ok({ contentTemplate: TEMPLATE }))
+      vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([done])))
+      renderApp('/sets/s1')
+      await findRecordRows()
+
+      await advance(1000)
+
+      expect(listKnowledgeRecords).toHaveBeenCalledTimes(1)
+    })
+
+    it('loads the records when the template fails to load', async () => {
+      vi.mocked(getContentTemplate).mockResolvedValue(networkFailure())
+      vi.mocked(listKnowledgeRecords).mockResolvedValue(ok(aRecordPage([pending])))
+      renderApp('/sets/s1')
+
+      expect((await findRecordRows())[0]).toHaveTextContent('Đang chờ')
+      await advance(4000)
+
+      expect(listKnowledgeRecords).toHaveBeenCalledTimes(1)
     })
   })
 })
