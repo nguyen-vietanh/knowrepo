@@ -10,7 +10,10 @@ import com.knowrepo.error.ApiException;
 import com.knowrepo.error.ErrorDetail;
 import com.knowrepo.error.FieldErrorCode;
 import com.knowrepo.error.ValuesValidationException;
+import com.knowrepo.knowledgerecord.KnowledgeRecord;
 import com.knowrepo.knowledgerecord.KnowledgeRecordRepository;
+import com.knowrepo.knowledgerecord.embedding.EmbeddingStatus;
+import com.knowrepo.knowledgerecord.embedding.RecordEmbeddingQueue;
 import com.knowrepo.knowledgeset.KnowledgeSet;
 import com.knowrepo.knowledgeset.KnowledgeSetRepository;
 import com.knowrepo.knowledgeset.KnowledgeSetService;
@@ -28,6 +31,7 @@ public class ContentTemplateService {
 	KnowledgeSetService knowledgeSetService;
 	KnowledgeSetRepository knowledgeSetRepository;
 	KnowledgeRecordRepository knowledgeRecordRepository;
+	RecordEmbeddingQueue recordEmbeddingQueue;
 
 	/**
 	 * @throws ApiException {@code SET_NOT_FOUND} if the set does not exist
@@ -38,7 +42,8 @@ public class ContentTemplateService {
 
 	/**
 	 * Replaces the content template of a set, stored exactly as sent. When the
-	 * template changes, every record of the set goes back to {@code PENDING}.
+	 * template changes, every record of the set goes back to {@code PENDING}. The first template of
+	 * a set also queues the set's {@code PENDING} records for embedding.
 	 *
 	 * @throws ApiException               {@code SET_NOT_FOUND} if the set does not exist
 	 * @throws ValuesValidationException {@code UNKNOWN_PLACEHOLDER} for each placeholder
@@ -53,7 +58,16 @@ public class ContentTemplateService {
 		if (!Objects.equals(previous, request.contentTemplate())) {
 			this.knowledgeRecordRepository.markAllPendingBySetId(setId);
 		}
+		if (previous == null) {
+			enqueuePendingRecords(setId);
+		}
 		return ContentTemplateResponse.from(saved);
+	}
+
+	private void enqueuePendingRecords(String setId) {
+		this.knowledgeRecordRepository.findBySetIdAndEmbeddingStatus(setId, EmbeddingStatus.PENDING).stream()
+			.map(KnowledgeRecord::getId)
+			.forEach(this.recordEmbeddingQueue::enqueue);
 	}
 
 	private void rejectUnknownPlaceholders(KnowledgeSet set, String contentTemplate) {

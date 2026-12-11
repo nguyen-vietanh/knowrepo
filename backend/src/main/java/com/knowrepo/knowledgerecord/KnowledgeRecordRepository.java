@@ -21,6 +21,8 @@ public interface KnowledgeRecordRepository extends MongoRepository<KnowledgeReco
 
 	long countBySetIdAndEmbeddingStatus(String setId, EmbeddingStatus status);
 
+	List<KnowledgeRecord> findBySetIdAndEmbeddingStatus(String setId, EmbeddingStatus status);
+
 	@Query("{ 'setId': ?0 }")
 	@Update("{ '$set': { 'embedding.status': 'PENDING', 'embedding.error': null } }")
 	long markAllPendingBySetId(String setId);

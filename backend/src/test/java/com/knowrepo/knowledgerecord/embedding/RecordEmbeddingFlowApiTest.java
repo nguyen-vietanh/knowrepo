@@ -22,10 +22,12 @@ import org.springframework.data.redis.connection.stream.StreamRecords;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.jayway.jsonpath.JsonPath;
 import com.knowrepo.FakeEmbeddingModelConfiguration;
 import com.knowrepo.TestcontainersConfiguration;
+import com.knowrepo.knowledgerecord.KnowledgeRecord;
 import com.knowrepo.knowledgerecord.KnowledgeRecordRepository;
 import com.knowrepo.knowledgeset.KnowledgeSet;
 import com.knowrepo.knowledgeset.KnowledgeSetRepository;
@@ -108,6 +110,29 @@ class RecordEmbeddingFlowApiTest {
 		assertNothingEnqueuedWithTemplate("   ");
 	}
 
+	@Test
+	void firstTemplateEmbedsPendingRecords() {
+		set.setContentTemplate(null);
+		setRepository.save(set);
+		String id = post("Phone X");
+
+		assertThat(putTemplate("Sản phẩm {{name}}")).hasStatus(200);
+
+		await().atMost(TIMEOUT).until(() -> statusOf(id) == EmbeddingStatus.DONE);
+		assertThat(pointCountOfRecord(id)).isPositive();
+	}
+
+	@Test
+	void changedTemplateEnqueuesNothing() {
+		String id = saveRecordWithStatus(EmbeddingStatus.DONE);
+		long sizeBefore = streamSize();
+
+		assertThat(putTemplate("Tên: {{name}}")).hasStatus(200);
+
+		assertThat(streamSize()).isEqualTo(sizeBefore);
+		assertThat(statusOf(id)).isEqualTo(EmbeddingStatus.PENDING);
+	}
+
 	private void assertNothingEnqueuedWithTemplate(String contentTemplate) {
 		set.setContentTemplate(contentTemplate);
 		setRepository.save(set);
@@ -127,6 +152,21 @@ class RecordEmbeddingFlowApiTest {
 			.getResponse()
 			.getContentAsByteArray();
 		return JsonPath.read(new String(body, StandardCharsets.UTF_8), "$.id");
+	}
+
+	private MvcTestResult putTemplate(String contentTemplate) {
+		return mvc.put().uri("/api/knowledge-sets/{setId}/content-template", set.getId())
+			.contentType(APPLICATION_JSON)
+			.content("{\"contentTemplate\":\"" + contentTemplate + "\"}")
+			.exchange();
+	}
+
+	private String saveRecordWithStatus(EmbeddingStatus status) {
+		KnowledgeRecord knowledgeRecord = new KnowledgeRecord();
+		knowledgeRecord.setSetId(set.getId());
+		knowledgeRecord.getValues().put("name", "Phone X");
+		knowledgeRecord.getEmbedding().setStatus(status);
+		return recordRepository.save(knowledgeRecord).getId();
 	}
 
 	private EmbeddingStatus statusOf(String id) {
