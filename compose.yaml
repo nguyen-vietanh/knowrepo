@@ -23,6 +23,9 @@ services:
       SPRING_AI_VECTORSTORE_QDRANT_HOST: qdrant
       SPRINGDOC_API_DOCS_ENABLED: "false"
       SPRINGDOC_SWAGGER_UI_ENABLED: "false"
+      KNOWREPO_RECORDIMPORT_DIRECTORY: /data/imports
+    volumes:
+      - record-imports-data:/data/imports
     depends_on:
       - mongodb
       - redis
@@ -55,3 +58,4 @@ volumes:
   mongodb-data:
   redis-data:
   qdrant-data:
+  record-imports-data:
