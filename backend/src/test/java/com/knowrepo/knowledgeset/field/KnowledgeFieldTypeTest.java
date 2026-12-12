@@ -100,6 +100,44 @@ class KnowledgeFieldTypeTest {
 		assertThat(KnowledgeFieldType.BOOLEAN.toResponseValue(true)).isEqualTo(true);
 	}
 
+	@Test
+	void csvIntegerBecomesStoredLong() {
+		Object cell = KnowledgeFieldType.NUMBER.fromCsvCell("-12");
+		assertThat(KnowledgeFieldType.NUMBER.toStoredValue(cell)).isEqualTo(-12L);
+	}
+
+	@Test
+	void csvDecimalBecomesStoredDouble() {
+		Object cell = KnowledgeFieldType.NUMBER.fromCsvCell("12.5");
+		assertThat(KnowledgeFieldType.NUMBER.toStoredValue(cell)).isEqualTo(12.5d);
+	}
+
+	@Test
+	void csvNumberInOtherFormStaysText() {
+		for (String cell : new String[] { "1e5", "12,5", " 12", "abc", "12." }) {
+			assertThat(KnowledgeFieldType.NUMBER.fromCsvCell(cell)).isEqualTo(cell);
+		}
+	}
+
+	@Test
+	void csvTrueAndFalseBecomeBooleans() {
+		assertThat(KnowledgeFieldType.BOOLEAN.fromCsvCell("true")).isEqualTo(Boolean.TRUE);
+		assertThat(KnowledgeFieldType.BOOLEAN.fromCsvCell("false")).isEqualTo(Boolean.FALSE);
+	}
+
+	@Test
+	void csvBooleanInOtherFormStaysText() {
+		for (String cell : new String[] { "TRUE", "1", "yes" }) {
+			assertThat(KnowledgeFieldType.BOOLEAN.fromCsvCell(cell)).isEqualTo(cell);
+		}
+	}
+
+	@Test
+	void csvTextAndDateStayText() {
+		assertThat(KnowledgeFieldType.TEXT.fromCsvCell("a,b")).isEqualTo("a,b");
+		assertThat(KnowledgeFieldType.DATE.fromCsvCell("2026-09-15")).isEqualTo("2026-09-15");
+	}
+
 	private void assertInvalid(KnowledgeFieldType type, Object value, FieldErrorCode code,
 		Map<String, Object> params) {
 		InvalidFieldValueException exception = catchThrowableOfType(InvalidFieldValueException.class,

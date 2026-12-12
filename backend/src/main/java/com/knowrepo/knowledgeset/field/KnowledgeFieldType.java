@@ -1,5 +1,6 @@
 package com.knowrepo.knowledgeset.field;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -7,6 +8,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Date;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import com.knowrepo.error.FieldErrorCode;
 
@@ -43,6 +45,17 @@ public enum KnowledgeFieldType {
 			throw invalidType();
 		}
 
+		@Override
+		public Object fromCsvCell(String cell) {
+			if (INTEGER_PATTERN.matcher(cell).matches()) {
+				return new BigInteger(cell);
+			}
+			if (DECIMAL_PATTERN.matcher(cell).matches()) {
+				return new BigDecimal(cell);
+			}
+			return cell;
+		}
+
 		private double toFiniteDouble(Number number) {
 			double value = number.doubleValue();
 			if (!Double.isFinite(value)) {
@@ -58,6 +71,14 @@ public enum KnowledgeFieldType {
 				throw invalidType();
 			}
 			return jsonValue;
+		}
+
+		@Override
+		public Object fromCsvCell(String cell) {
+			if (cell.equals("true") || cell.equals("false")) {
+				return Boolean.valueOf(cell);
+			}
+			return cell;
 		}
 	},
 	DATE {
@@ -84,11 +105,17 @@ public enum KnowledgeFieldType {
 	};
 
 	private static final int MAX_TEXT_LENGTH = 10_000;
+	private static final Pattern INTEGER_PATTERN = Pattern.compile("-?\\d+");
+	private static final Pattern DECIMAL_PATTERN = Pattern.compile("-?\\d+\\.\\d+");
 
 	public abstract Object toStoredValue(Object jsonValue);
 
 	public Object toResponseValue(Object storedValue) {
 		return storedValue;
+	}
+
+	public Object fromCsvCell(String cell) {
+		return cell;
 	}
 
 	public boolean isBlank(Object jsonValue) {
