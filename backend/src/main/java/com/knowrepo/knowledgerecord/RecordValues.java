@@ -14,14 +14,14 @@ import com.knowrepo.error.ValuesValidationException;
 import com.knowrepo.knowledgeset.field.InvalidFieldValueException;
 import com.knowrepo.knowledgeset.field.KnowledgeField;
 
-final class RecordValues {
+public final class RecordValues {
 
 	private static final String PATH_PREFIX = "values.";
 
 	private RecordValues() {
 	}
 
-	static Map<String, Object> toStored(List<KnowledgeField> fields, Map<String, Object> values) {
+	public static Map<String, Object> toStored(List<KnowledgeField> fields, Map<String, Object> values) {
 		Map<String, Object> stored = new HashMap<>();
 		List<ErrorDetail> errors = new ArrayList<>();
 		for (KnowledgeField field : fields) {
