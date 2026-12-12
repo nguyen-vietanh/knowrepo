@@ -109,6 +109,13 @@ class RecordCsvReaderTest {
 	}
 
 	@Test
+	void fileWithoutHeaderIsInvalidCsv() {
+		for (String csv : List.of("\nname\nA\n", ",\n,\n", "\n")) {
+			assertThat(errors(csv)).as(csv).containsExactly(invalidCsv());
+		}
+	}
+
+	@Test
 	void unclosedQuoteIsInvalidCsv() {
 		assertThat(errors("name\n\"A\n")).containsExactly(invalidCsv());
 	}

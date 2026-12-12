@@ -44,7 +44,11 @@ final class RecordCsvReader {
 			if (!records.hasNext()) {
 				throw invalidCsv(Map.of());
 			}
-			List<KnowledgeField> columns = readHeader(records.next().toList(), fields);
+			CSVRecord header = records.next();
+			if (isEmpty(header)) {
+				throw invalidCsv(Map.of());
+			}
+			List<KnowledgeField> columns = readHeader(header.toList(), fields);
 			return readRows(records, columns, fields);
 		} catch (IOException | UncheckedIOException exception) {
 			throw invalidCsv(Map.of());
