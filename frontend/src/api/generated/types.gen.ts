@@ -25,7 +25,7 @@ export type ApiError = {
     /**
      * Machine-readable error code.
      */
-    code: 'BAD_REQUEST' | 'VALIDATION_FAILED' | 'TEMPLATE_NOT_FOUND' | 'SET_NOT_FOUND' | 'FIELD_NOT_FOUND' | 'FIELD_KEY_TAKEN' | 'FIELD_IN_TEMPLATE' | 'SET_HAS_RECORDS' | 'RECORD_NOT_FOUND' | 'INTERNAL_ERROR';
+    code: 'BAD_REQUEST' | 'VALIDATION_FAILED' | 'TEMPLATE_NOT_FOUND' | 'SET_NOT_FOUND' | 'FIELD_NOT_FOUND' | 'FIELD_KEY_TAKEN' | 'FIELD_IN_TEMPLATE' | 'SET_HAS_RECORDS' | 'RECORD_NOT_FOUND' | 'IMPORT_NOT_FOUND' | 'INTERNAL_ERROR';
     /**
      * English message for developers. Not meant to be shown to users.
      */
@@ -43,7 +43,7 @@ export type ErrorDetail = {
     /**
      * Machine-readable field error code.
      */
-    code: 'REQUIRED' | 'TOO_LONG' | 'INVALID_FORMAT' | 'INVALID_TYPE' | 'UNKNOWN_FIELD' | 'UNKNOWN_PLACEHOLDER';
+    code: 'REQUIRED' | 'TOO_LONG' | 'INVALID_FORMAT' | 'INVALID_TYPE' | 'UNKNOWN_FIELD' | 'UNKNOWN_PLACEHOLDER' | 'INVALID_CSV' | 'DUPLICATE_COLUMN';
     /**
      * Paths of the fields concerned.
      */
@@ -242,6 +242,44 @@ export type RecordEmbeddingResponse = {
      * Why the last embedding failed; `null` unless the status is `FAILED`.
      */
     error: string | null;
+};
+
+/**
+ * One import of a CSV file into a knowledge set.
+ */
+export type RecordImportResponse = {
+    /**
+     * Import id.
+     */
+    id: string;
+    /**
+     * Id of the set the records go into.
+     */
+    setId: string;
+    /**
+     * Name of the uploaded file.
+     */
+    fileName: string;
+    /**
+     * Where the import is.
+     */
+    status: 'PENDING' | 'PROCESSING' | 'DONE' | 'FAILED';
+    /**
+     * Number of records added; `0` until the status is `DONE`.
+     */
+    importedCount: number;
+    /**
+     * Problems found in the file when the status is `FAILED`; otherwise empty.
+     */
+    errors: Array<ErrorDetail>;
+    /**
+     * When the file was uploaded.
+     */
+    createdAt: string;
+    /**
+     * When the import last changed.
+     */
+    updatedAt: string;
 };
 
 /**
@@ -968,6 +1006,49 @@ export type CreateKnowledgeRecordResponses = {
 
 export type CreateKnowledgeRecordResponse = CreateKnowledgeRecordResponses[keyof CreateKnowledgeRecordResponses];
 
+export type ImportKnowledgeRecordsData = {
+    body?: {
+        /**
+         * The CSV file.
+         */
+        file: Blob | File;
+    };
+    path: {
+        /**
+         * Id of the set.
+         */
+        setId: string;
+    };
+    query?: never;
+    url: '/api/knowledge-sets/{setId}/records/import';
+};
+
+export type ImportKnowledgeRecordsErrors = {
+    /**
+     * `BAD_REQUEST`: the request has no `file` part.
+     */
+    400: ApiError;
+    /**
+     * `SET_NOT_FOUND`: no set has this id.
+     */
+    404: ApiError;
+    /**
+     * The file is larger than 1MB.
+     */
+    413: unknown;
+};
+
+export type ImportKnowledgeRecordsError = ImportKnowledgeRecordsErrors[keyof ImportKnowledgeRecordsErrors];
+
+export type ImportKnowledgeRecordsResponses = {
+    /**
+     * The import, `PENDING`.
+     */
+    202: RecordImportResponse;
+};
+
+export type ImportKnowledgeRecordsResponse = ImportKnowledgeRecordsResponses[keyof ImportKnowledgeRecordsResponses];
+
 export type ListKnowledgeFieldsData = {
     body?: never;
     path: {
@@ -1035,3 +1116,33 @@ export type CreateKnowledgeFieldResponses = {
 };
 
 export type CreateKnowledgeFieldResponse = CreateKnowledgeFieldResponses[keyof CreateKnowledgeFieldResponses];
+
+export type GetRecordImportData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the import.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/record-imports/{id}';
+};
+
+export type GetRecordImportErrors = {
+    /**
+     * `IMPORT_NOT_FOUND`: no import has this id.
+     */
+    404: ApiError;
+};
+
+export type GetRecordImportError = GetRecordImportErrors[keyof GetRecordImportErrors];
+
+export type GetRecordImportResponses = {
+    /**
+     * The import.
+     */
+    200: RecordImportResponse;
+};
+
+export type GetRecordImportResponse = GetRecordImportResponses[keyof GetRecordImportResponses];
