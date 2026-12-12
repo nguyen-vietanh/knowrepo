@@ -77,7 +77,8 @@ class ApiDocsTest {
 			"updateKnowledgeField", "deleteKnowledgeField",
 			"listKnowledgeRecords", "getKnowledgeRecord", "createKnowledgeRecord",
 			"updateKnowledgeRecord", "deleteKnowledgeRecord",
-			"getContentTemplate", "updateContentTemplate");
+			"getContentTemplate", "updateContentTemplate",
+			"importKnowledgeRecords", "getRecordImport");
 	}
 
 	@Test
@@ -95,6 +96,9 @@ class ApiDocsTest {
 			.containsExactlyInAnyOrder("items", "nextCursor");
 		spec().extractingPath(schemas + ".RecordEmbeddingResponse.required").asArray()
 			.containsExactlyInAnyOrder("status", "error");
+		spec().extractingPath(schemas + ".RecordImportResponse.required").asArray()
+			.containsExactlyInAnyOrder("id", "setId", "fileName", "status", "importedCount", "errors", "createdAt",
+				"updatedAt");
 	}
 
 	@Test
@@ -346,6 +350,11 @@ class ApiDocsTest {
 	void recordDescriptionsExplainRules() {
 		spec().extractingPath(RECORDS_PATH + ".get.description").asString().contains("nextCursor");
 		spec().extractingPath(RECORDS_PATH + ".post.description").asString().contains("UNKNOWN_FIELD", "YYYY-MM-DD");
+	}
+
+	@Test
+	void importDocumentsPayloadTooLarge() {
+		spec().hasPath("$.paths['/api/knowledge-sets/{setId}/records/import'].post.responses['413']");
 	}
 
 	@Test
