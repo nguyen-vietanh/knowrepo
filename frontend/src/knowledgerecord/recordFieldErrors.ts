@@ -14,7 +14,7 @@ function invalidFormatMessage(field: KnowledgeFieldResponse | undefined): string
   }
 }
 
-function messageOf(detail: ErrorDetail, field: KnowledgeFieldResponse | undefined): string {
+export function valueErrorMessage(detail: ErrorDetail, field: KnowledgeFieldResponse | undefined): string {
   switch (detail.code) {
     case 'REQUIRED':
       return 'Không được để trống.'
@@ -43,7 +43,7 @@ export function toRecordFieldErrors(details: ErrorDetail[], fields: KnowledgeFie
   const errors: FieldErrors = { fields: {}, form: [] }
   for (const detail of details) {
     const field = fieldOf(detail, fields)
-    const message = messageOf(detail, field)
+    const message = valueErrorMessage(detail, field)
     if (field === undefined) {
       errors.form.push(message)
     } else {
