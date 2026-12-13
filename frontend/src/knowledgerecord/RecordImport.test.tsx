@@ -1,9 +1,10 @@
-import { screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getContentTemplate,
   getKnowledgeSet,
+  getRecordImport,
   importKnowledgeRecords,
   listKnowledgeFields,
   listKnowledgeRecords,
@@ -19,8 +20,8 @@ const LOAD_TIMEOUT = { timeout: 5_000 }
 
 const csvFile = new File(['name,price\n'], 'sanpham.csv', { type: 'text/csv' })
 
-async function uploadCsv() {
-  await userEvent.upload(await screen.findByLabelText('Nhập CSV', {}, LOAD_TIMEOUT), csvFile)
+async function uploadCsv(user: UserEvent = userEvent.setup()) {
+  await user.upload(await screen.findByLabelText('Nhập CSV', {}, LOAD_TIMEOUT), csvFile)
 }
 
 function importButton() {
@@ -94,6 +95,95 @@ describe('record import', () => {
       await screen.findByText('Hãy thêm trường dữ liệu trước khi nhập bản ghi.', {}, LOAD_TIMEOUT)
 
       expect(importButton()).toHaveAttribute('aria-disabled', 'true')
+    })
+  })
+  describe('progress', () => {
+    async function advance(milliseconds: number) {
+      await act(() => vi.advanceTimersByTimeAsync(milliseconds))
+    }
+
+    async function startImport() {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      await uploadCsv(user)
+      await screen.findByText('Đang nhập “sanpham.csv”…')
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      vi.mocked(importKnowledgeRecords).mockResolvedValue(ok(anImport()))
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('polls until the import is done and reloads the records', async () => {
+      vi.mocked(getRecordImport)
+        .mockResolvedValueOnce(ok(anImport({ status: 'PROCESSING' })))
+        .mockResolvedValue(ok(anImport({ status: 'DONE', importedCount: 3 })))
+      renderApp('/sets/s1')
+      await startImport()
+
+      await advance(2000)
+      expect(screen.getByText('Đang nhập “sanpham.csv”…')).toBeInTheDocument()
+      await advance(2000)
+
+      expect(await screen.findByText('Đã nhập 3 bản ghi.')).toBeInTheDocument()
+      expect(screen.queryByText('Đang nhập “sanpham.csv”…')).not.toBeInTheDocument()
+      expect(getRecordImport).toHaveBeenCalledWith({ path: { id: 'i1' } })
+      await waitFor(() => expect(listKnowledgeRecords).toHaveBeenCalledTimes(2))
+      expect(importButton()).not.toHaveAttribute('aria-disabled', 'true')
+    })
+
+    it('lists the errors of a failed import', async () => {
+      vi.mocked(getRecordImport).mockResolvedValue(ok(anImport({
+        status: 'FAILED',
+        errors: [{ code: 'INVALID_TYPE', fields: ['price'], params: { row: 5, type: 'NUMBER' } }],
+      })))
+      renderApp('/sets/s1')
+      await startImport()
+
+      await advance(2000)
+
+      const alert = await screen.findByText('Không nhập được “sanpham.csv”. Chưa có bản ghi nào được thêm.')
+      expect(screen.getByText('Dòng 5, cột price: Phải là số.')).toBeInTheDocument()
+      expect(importButton()).not.toHaveAttribute('aria-disabled', 'true')
+      await userEvent.click(within(alert.closest('[role="alert"]') as HTMLElement).getByRole('button', { name: 'Close' }))
+      expect(screen.queryByText('Dòng 5, cột price: Phải là số.')).not.toBeInTheDocument()
+    })
+
+    it('explains a failed import without details', async () => {
+      vi.mocked(getRecordImport).mockResolvedValue(ok(anImport({ status: 'FAILED', errors: [] })))
+      renderApp('/sets/s1')
+      await startImport()
+
+      await advance(2000)
+
+      await screen.findByText('Không nhập được “sanpham.csv”. Chưa có bản ghi nào được thêm.')
+      expect(screen.getByText(GENERIC_ERROR_MESSAGE)).toBeInTheDocument()
+    })
+
+    it('stops following the import when a poll fails', async () => {
+      vi.mocked(getRecordImport).mockResolvedValue(networkFailure())
+      renderApp('/sets/s1')
+      await startImport()
+
+      await advance(2000)
+
+      expect(await screen.findByText(GENERIC_ERROR_MESSAGE)).toBeInTheDocument()
+      expect(screen.queryByText('Đang nhập “sanpham.csv”…')).not.toBeInTheDocument()
+      expect(importButton()).not.toHaveAttribute('aria-disabled', 'true')
+    })
+
+    it('stops polling when the page is left', async () => {
+      vi.mocked(getRecordImport).mockResolvedValue(ok(anImport({ status: 'PROCESSING' })))
+      const { unmount } = renderApp('/sets/s1')
+      await startImport()
+
+      unmount()
+      await advance(4000)
+
+      expect(getRecordImport).not.toHaveBeenCalled()
     })
   })
 })
