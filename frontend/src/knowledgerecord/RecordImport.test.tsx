@@ -17,6 +17,8 @@ vi.mock('../api/generated')
 
 // The set page loads the set, then its fields, then its records: slower than one request when the suite runs in parallel.
 const LOAD_TIMEOUT = { timeout: 5_000 }
+// Each test waits up to LOAD_TIMEOUT for the page and then uploads, so it needs more than the default 5 s.
+const TEST_TIMEOUT = { timeout: 15_000 }
 
 const csvFile = new File(['name,price\n'], 'sanpham.csv', { type: 'text/csv' })
 
@@ -28,7 +30,7 @@ function importButton() {
   return screen.getByRole('button', { name: 'Nhập CSV' })
 }
 
-describe('record import', () => {
+describe('record import', TEST_TIMEOUT, () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.mocked(getContentTemplate).mockResolvedValue(ok({ contentTemplate: null }))
