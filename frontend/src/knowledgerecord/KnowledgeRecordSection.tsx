@@ -27,12 +27,15 @@ import {
   type KnowledgeFieldResponse,
   type KnowledgeRecordResponse,
   type RecordEmbeddingResponse,
+  type RecordImportResponse,
 } from '../api/generated'
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import type { Notice } from '../layout/NoticeSnackbar'
 import { EMBEDDING_STATUS_LABELS } from './embeddingStatusLabels'
 import KnowledgeRecordDeleteDialog from './KnowledgeRecordDeleteDialog'
 import KnowledgeRecordFormDialog from './KnowledgeRecordFormDialog'
+import RecordImportBanner from './RecordImportBanner'
+import RecordImportButton from './RecordImportButton'
 import { formatRecordValue } from './recordValues'
 
 type KnowledgeRecordSectionProps = {
@@ -61,6 +64,10 @@ const MAX_UNCHANGED_POLLS = 15
 
 function isEmbedding(record: KnowledgeRecordResponse) {
   return record.embedding.status === 'PENDING' || record.embedding.status === 'PROCESSING'
+}
+
+function isRunning(recordImport: RecordImportResponse | undefined) {
+  return recordImport?.status === 'PENDING' || recordImport?.status === 'PROCESSING'
 }
 
 function mergeById(records: KnowledgeRecordResponse[], fresh: KnowledgeRecordResponse[]) {
@@ -140,6 +147,7 @@ function KnowledgeRecordSection(
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<KnowledgeRecordResponse>()
   const [deleting, setDeleting] = useState<KnowledgeRecordResponse>()
+  const [recordImport, setRecordImport] = useState<RecordImportResponse>()
 
   const request = JSON.stringify([setId, fields, contentTemplate, reloadCount])
   const ready = fields !== undefined && fields.length > 0
@@ -259,9 +267,18 @@ function KnowledgeRecordSection(
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="h6" component="h2">Bản ghi</Typography>
         {fields && (
-          <Button variant="contained" startIcon={<AddOutlined />} disabled={!ready} onClick={() => setCreating(true)}>
-            Thêm bản ghi
-          </Button>
+          <Stack direction="row" spacing={1}>
+            <RecordImportButton
+              setId={setId}
+              disabled={!ready || isRunning(recordImport)}
+              onStarted={setRecordImport}
+              onNotice={onNotice}
+              onSetNotFound={onSetNotFound}
+            />
+            <Button variant="contained" startIcon={<AddOutlined />} disabled={!ready} onClick={() => setCreating(true)}>
+              Thêm bản ghi
+            </Button>
+          </Stack>
         )}
       </Stack>
       {fields?.length === 0 && (
@@ -276,6 +293,16 @@ function KnowledgeRecordSection(
             >
               {GENERIC_ERROR_MESSAGE}
             </Alert>
+          )}
+          {recordImport && (
+            <RecordImportBanner
+              key={recordImport.id}
+              recordImport={recordImport}
+              fields={fields}
+              onUpdate={setRecordImport}
+              onClose={() => setRecordImport(undefined)}
+              onNotice={onNotice}
+            />
           )}
           <Box sx={{ height: 4 }}>{loading && <LinearProgress />}</Box>
           {page?.items.length === 0 && <Typography color="text.secondary">Tập này chưa có bản ghi nào.</Typography>}

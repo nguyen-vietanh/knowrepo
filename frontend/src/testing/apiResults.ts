@@ -5,6 +5,7 @@ import type {
   KnowledgeSetResponse,
   KnowledgeTemplateResponse,
   PageMetadata,
+  RecordImportResponse,
 } from '../api/generated'
 
 export function ok(data: unknown): never {
@@ -67,4 +68,18 @@ export function aRecord(overrides?: Partial<KnowledgeRecordResponse>): Knowledge
 
 export function aRecordPage(items: KnowledgeRecordResponse[], nextCursor: string | null = null) {
   return { items, nextCursor }
+}
+
+export function anImport(overrides?: Partial<RecordImportResponse>): RecordImportResponse {
+  return {
+    id: 'i1',
+    setId: 's1',
+    fileName: 'sanpham.csv',
+    status: 'PENDING',
+    importedCount: 0,
+    errors: [],
+    createdAt: '2026-12-13T02:00:00Z',
+    updatedAt: '2026-12-13T02:00:00Z',
+    ...overrides,
+  }
 }
