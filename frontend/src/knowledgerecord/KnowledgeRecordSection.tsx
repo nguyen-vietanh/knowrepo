@@ -257,6 +257,16 @@ function KnowledgeRecordSection(
     reload()
   }
 
+  function handleImportUpdate(next: RecordImportResponse) {
+    if (next.status !== 'DONE') {
+      setRecordImport(next)
+      return
+    }
+    setRecordImport(undefined)
+    onNotice({ severity: 'success', message: `Đã nhập ${next.importedCount} bản ghi.` })
+    reload()
+  }
+
   function handleSetNotFound() {
     closeDialogs()
     onSetNotFound()
@@ -299,7 +309,7 @@ function KnowledgeRecordSection(
               key={recordImport.id}
               recordImport={recordImport}
               fields={fields}
-              onUpdate={setRecordImport}
+              onUpdate={handleImportUpdate}
               onClose={() => setRecordImport(undefined)}
               onNotice={onNotice}
             />
