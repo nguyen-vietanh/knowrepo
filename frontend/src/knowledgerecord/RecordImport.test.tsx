@@ -177,6 +177,23 @@ describe('record import', TEST_TIMEOUT, () => {
       expect(importButton()).not.toHaveAttribute('aria-disabled', 'true')
     })
 
+    it('gives up on an import that stays unfinished', async () => {
+      vi.mocked(getRecordImport).mockImplementation(async () => ok(anImport({ status: 'PROCESSING' })))
+      renderApp('/sets/s1')
+      await startImport()
+
+      for (let poll = 0; poll < 16; poll++) {
+        await advance(2000)
+      }
+
+      expect(await screen.findByText('Việc nhập “sanpham.csv” vẫn chưa xong. Hãy tải lại trang sau ít phút để xem kết quả.'))
+        .toBeInTheDocument()
+      expect(screen.queryByText('Đang nhập “sanpham.csv”…')).not.toBeInTheDocument()
+      expect(importButton()).not.toHaveAttribute('aria-disabled', 'true')
+      await advance(4000)
+      expect(getRecordImport).toHaveBeenCalledTimes(16)
+    })
+
     it('stops polling when the page is left', async () => {
       vi.mocked(getRecordImport).mockResolvedValue(ok(anImport({ status: 'PROCESSING' })))
       const { unmount } = renderApp('/sets/s1')

@@ -1,5 +1,5 @@
 import { Alert, AlertTitle, Box } from '@mui/material'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { getRecordImport, type KnowledgeFieldResponse, type RecordImportResponse } from '../api/generated'
 import { GENERIC_ERROR_MESSAGE } from '../error/genericErrorMessage'
 import type { Notice } from '../layout/NoticeSnackbar'
@@ -14,6 +14,7 @@ type RecordImportBannerProps = {
 }
 
 const POLL_INTERVAL_MS = 2000
+const MAX_UNCHANGED_POLLS = 15
 
 function failureMessages(recordImport: RecordImportResponse, fields: KnowledgeFieldResponse[]): string[] {
   return recordImport.errors.length > 0
@@ -22,7 +23,14 @@ function failureMessages(recordImport: RecordImportResponse, fields: KnowledgeFi
 }
 
 function RecordImportBanner({ recordImport, fields, onUpdate, onClose, onNotice }: RecordImportBannerProps) {
+  const [unchangedPolls, setUnchangedPolls] = useState(0)
   const failed = recordImport.status === 'FAILED'
+
+  function giveUp() {
+    const message = `Việc nhập “${recordImport.fileName}” vẫn chưa xong. Hãy tải lại trang sau ít phút để xem kết quả.`
+    onNotice({ severity: 'error', message })
+    onClose()
+  }
 
   useEffect(() => {
     if (failed) {
@@ -40,6 +48,12 @@ function RecordImportBanner({ recordImport, fields, onUpdate, onClose, onNotice 
           onClose()
           return
         }
+        const unchanged = response.data.status === recordImport.status
+        if (unchanged && unchangedPolls + 1 >= MAX_UNCHANGED_POLLS) {
+          giveUp()
+          return
+        }
+        setUnchangedPolls(unchanged ? unchangedPolls + 1 : 0)
         onUpdate(response.data)
       })
     }, POLL_INTERVAL_MS)
